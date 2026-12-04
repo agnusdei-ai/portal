@@ -12,15 +12,23 @@ type DirectoryCoop = Parameters<typeof orderByDistance>[0][number];
 type Locate =
   | { phase: "idle" }
   | { phase: "locating" }
-  | { phase: "sorted"; lat: number; lng: number }
+  | { phase: "sorted"; lat: number; lng: number; area?: string }
   | { phase: "unavailable" };
 
 const UNAVAILABLE_COPY =
   "Your browser could not share a location, so the list stays in name order. " +
   "A location is used here in your browser only and is never sent anywhere.";
 
-export function CoopDirectory({ coops }: { coops: DirectoryCoop[] }) {
-  const [locate, setLocate] = useState<Locate>({ phase: "idle" });
+export function CoopDirectory({
+  coops,
+  area,
+}: {
+  coops: DirectoryCoop[];
+  area?: { lat: number; lng: number; label: string } | null;
+}) {
+  const [locate, setLocate] = useState<Locate>(
+    area ? { phase: "sorted", lat: area.lat, lng: area.lng, area: area.label } : { phase: "idle" },
+  );
 
   // Coordinates are read on this explicit action, sorted against in memory,
   // and dropped on navigation — no request, no storage, ever.
@@ -64,7 +72,9 @@ export function CoopDirectory({ coops }: { coops: DirectoryCoop[] }) {
             : locate.phase === "unavailable"
               ? UNAVAILABLE_COPY
               : sorted
-                ? "Ordered by distance to each co-op's published meeting area. Your location stayed in this browser."
+                ? locate.phase === "sorted" && locate.area
+                  ? `Ordered by distance from ${locate.area} to each co-op's published meeting area.`
+                  : "Ordered by distance to each co-op's published meeting area. Your location stayed in this browser."
                 : "Order the directory by how far each co-op's meeting area is from you."}
         </p>
       </div>

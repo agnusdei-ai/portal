@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/lib/exchange/schema";
 import { ButtonLink, Card } from "@/components/ui";
 import type { ListingCategory, ListingView } from "@/lib/types";
+import { resolveArea } from "@/lib/coop/areas.mjs";
 
 export const metadata: Metadata = {
   title: "Share and exchange homeschool materials",
@@ -15,9 +16,11 @@ export const metadata: Metadata = {
 export default async function ExchangePage({
   searchParams,
 }: {
-  searchParams: Promise<{ state?: string; category?: string; posted?: string }>;
+  searchParams: Promise<{ state?: string; category?: string; posted?: string; near?: string }>;
 }) {
-  const { state, category, posted } = await searchParams;
+  const { state, category, posted, near } = await searchParams;
+  const asked = near?.trim();
+  const area = asked ? resolveArea(asked) : null;
   const supabase = await createClient();
 
   let query = supabase
@@ -30,8 +33,16 @@ export default async function ExchangePage({
 
   if (state) query = query.eq("state_code", state.toUpperCase());
   if (isCategory(category)) query = query.eq("category", category);
+  // The label comes from our own area table, so it carries no LIKE wildcards.
+  if (area) query = query.ilike("region", area.label);
 
   const { data } = await query;
+  const withNear = (extra: string) => {
+    const p = new URLSearchParams(extra);
+    if (asked) p.set("near", asked);
+    const qs = p.toString();
+    return qs ? `/exchange?${qs}` : "/exchange";
+  };
   const listings = (data ?? []) as ListingView[];
 
   return (
@@ -50,12 +61,42 @@ export default async function ExchangePage({
         </Card>
       ) : null}
 
-      <nav className="mt-8 flex flex-wrap gap-2" aria-label="Filter by category">
-        <Chip href="/exchange" label="All" active={!category} />
+      {/* Plain GET form: the ZIP or city only narrows this one response and is stored nowhere. */}
+      <form className="mt-8 flex flex-wrap items-center gap-3">
+        {isCategory(category) && <input type="hidden" name="category" value={category} />}
+        <input
+          name="near"
+          defaultValue={near}
+          maxLength={40}
+          placeholder="ZIP or city"
+          aria-label="ZIP code or city"
+          className="rounded-md bg-white px-3 py-2 text-sm text-ink ring-1 ring-rule"
+        />
+        <button
+          type="submit"
+          className="inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium ring-1 ring-rule bg-white text-ink hover:bg-parchment-deep"
+        >
+          Show listings in this area
+        </button>
+        {area && (
+          <p role="status" className="text-sm text-ink-soft">
+            Showing listings in {area.label}.{" "}
+            <a href={isCategory(category) ? `/exchange?category=${category}` : "/exchange"} className="underline">Show all areas</a>
+          </p>
+        )}
+        {asked && !area && (
+          <p role="status" className="text-sm text-ink-soft">
+            We don&apos;t have that ZIP or city yet, so every area is shown.
+          </p>
+        )}
+      </form>
+
+      <nav className="mt-6 flex flex-wrap gap-2" aria-label="Filter by category">
+        <Chip href={withNear("")} label="All" active={!category} />
         {CATEGORIES.map((c) => (
           <Chip
             key={c.value}
-            href={`/exchange?category=${c.value}`}
+            href={withNear(`category=${c.value}`)}
             label={c.label}
             active={category === c.value}
           />
@@ -64,7 +105,8 @@ export default async function ExchangePage({
 
       {listings.length === 0 ? (
         <Card className="mt-8 text-sm text-ink-soft">
-          Nothing here just yet. Try another category or check back later.
+          Nothing here just yet{area ? ` in ${area.label}` : ""}. Try another category
+          {area ? " or area" : ""}, or check back later.
         </Card>
       ) : (
         <ul className="mt-8 grid gap-4 md:grid-cols-2">

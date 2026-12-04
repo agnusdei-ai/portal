@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { distanceBand, orderByDistance } from "../src/lib/coop/geo.mjs";
+import { resolveArea } from "../src/lib/coop/areas.mjs";
 import { readStripped } from "./helpers.mjs";
 
 /**
@@ -121,5 +122,27 @@ test("the near-me component never transmits or persists coordinates", () => {
       !component.includes(banned),
       `docs/portal.md §7: the near-me control must not use "${banned}" — coordinates are read on the explicit action, sorted in memory, and dropped.`,
     );
+  }
+});
+
+test("a ZIP or a city resolves to the same coarse area, case and spacing aside", () => {
+  const byZip = resolveArea(" 78626 ");
+  const byCity = resolveArea("GEORGETOWN");
+  assert.deepEqual(byZip, byCity);
+  assert.equal(byZip.label, "Georgetown");
+});
+
+test("an unknown ZIP or city resolves to nothing rather than a guessed location", () => {
+  assert.equal(resolveArea("99999"), null);
+  assert.equal(resolveArea("Atlantis"), null);
+  assert.equal(resolveArea(""), null);
+});
+
+test("a resolved area is never finer than a co-op's published metro precision", () => {
+  for (const query of ["78701", "75252", "77494", "san antonio"]) {
+    const { lat, lng } = resolveArea(query);
+    for (const v of [lat, lng]) {
+      assert.equal(Math.round(v * 10) / 10, v, `${query}: ${v} is finer than 0.1 degree`);
+    }
   }
 });
