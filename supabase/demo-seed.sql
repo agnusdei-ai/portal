@@ -75,11 +75,11 @@ on conflict (slug) do update set
 -- ---------------------------------------------------------------------------
 -- Synthetic accounts, classes, vouches, waivers
 -- ---------------------------------------------------------------------------
-insert into auth.users (id, email) values
-  ('00000000-0000-4000-8000-0000000000a1', 'demo-parent@example.invalid'),
-  ('00000000-0000-4000-8000-0000000000a2', 'demo-teacher@example.invalid'),
-  ('00000000-0000-4000-8000-0000000000a3', 'demo-coop@example.invalid')
-on conflict (id) do nothing;
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-0000000000a1', 'demo-parent@example.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000a2', 'demo-teacher@example.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000a3', 'demo-coop@example.invalid', now())
+on conflict (id) do update set email_confirmed_at = coalesce(auth.users.email_confirmed_at, excluded.email_confirmed_at);
 
 insert into public.accounts (id, owner_user_id, state_code) values
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a1', 'TX'),
