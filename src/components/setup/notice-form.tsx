@@ -14,8 +14,8 @@ export function NoticeForm() {
       {state.error ? <Alert>{state.error}</Alert> : null}
 
       <Field
-        label="What should the child's account be called?"
-        hint="This name appears on the purchase screen, so that the consent is tied to the account it authorises."
+        label="Child's account name"
+        hint="Shown on the purchase screen."
         errors={state.fieldErrors?.child_account_name}
       >
         <Input name="child_account_name" required maxLength={60} placeholder="Cecilia" />
@@ -29,7 +29,7 @@ export function NoticeForm() {
           className="mt-0.5 size-4 shrink-0"
         />
         <span>
-          I have read the notice above. I am the parent or guardian of this child.
+          I have read the notice and am this child&apos;s parent or guardian.
         </span>
       </label>
       {state.fieldErrors?.acknowledged ? (
@@ -39,7 +39,7 @@ export function NoticeForm() {
       ) : null}
 
       <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Continue to consent"}
+        {pending ? "Saving…" : "Continue"}
       </Button>
     </form>
   );

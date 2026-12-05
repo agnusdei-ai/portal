@@ -9,21 +9,16 @@ import { ButtonLink, Card } from "@/components/ui";
 export default function AdultSetupPage() {
   return (
     <div className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">Setting up your own account</h1>
+      <h1 className="text-3xl font-semibold">Your own account</h1>
       <Card className="mt-6">
-        <p className="text-sm leading-relaxed text-ink-soft">
-          An account for someone thirteen or over is created in the app itself,
-          on the device that will use it. There is no parental consent step, and
-          nothing to do here first.
-        </p>
-        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          A household licence is still what lets the software run, and you can
-          buy one from the portal.
+        <p className="text-sm text-ink-soft">
+          Created in the app. No consent step. A household licence is bought in
+          the portal.
         </p>
         <div className="mt-6 flex gap-3">
-          <ButtonLink href="/portal">Go to the portal</ButtonLink>
+          <ButtonLink href="/portal">Portal</ButtonLink>
           <ButtonLink href="/" variant="secondary">
-            Back to the site
+            Back
           </ButtonLink>
         </div>
       </Card>

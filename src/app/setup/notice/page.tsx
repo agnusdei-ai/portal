@@ -8,7 +8,7 @@ export default function NoticePage() {
     <ConsentDocumentView
       title="Before you consent"
       doc={NOTICE}
-      footnote={`Notice version ${NOTICE.version}. We record which version you were shown, and when you acknowledged it.`}
+      footnote={`Version ${NOTICE.version}. Your acknowledgement is recorded.`}
     >
       <NoticeForm />
     </ConsentDocumentView>

@@ -13,7 +13,7 @@ export function ConsentForm() {
     <form action={formAction} className="space-y-3">
       {state.error ? <Alert>{state.error}</Alert> : null}
       <Button type="submit" disabled={pending}>
-        {pending ? "Opening the processor…" : "Consent and pay"}
+        {pending ? "Opening…" : "Consent and pay"}
       </Button>
     </form>
   );

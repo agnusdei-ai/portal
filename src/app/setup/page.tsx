@@ -11,18 +11,14 @@ import { ButtonLink, Card } from "@/components/ui";
 export default function SetupPage() {
   return (
     <div className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">Let&apos;s set up your account</h1>
+      <h1 className="text-3xl font-semibold">Set up your account</h1>
       <p className="mt-3 text-ink-soft">
-        Who will use this account? A parent or guardian must complete setup
-        for a child under thirteen.
+        Who will use it?
       </p>
 
       <div className="mt-8 grid gap-4">
         <Card>
-          <h2 className="font-medium">Someone aged thirteen or over</h2>
-          <p className="mt-2 text-sm text-ink-soft">
-            Continue with account setup on your own device.
-          </p>
+          <h2 className="font-medium">13 or over</h2>
           <div className="mt-4">
             <ButtonLink href="/setup/adult" variant="secondary">
               Continue
@@ -31,11 +27,8 @@ export default function SetupPage() {
         </Card>
 
         <Card>
-          <h2 className="font-medium">A child under thirteen</h2>
-          <p className="mt-2 text-sm text-ink-soft">
-            A parent or guardian should complete the steps on their own
-            device. You will review a notice before giving consent.
-          </p>
+          <h2 className="font-medium">Under 13</h2>
+          <p className="mt-2 text-sm text-ink-soft">A parent or guardian continues.</p>
           <div className="mt-4">
             <ButtonLink href="/setup/notice">I am the parent or guardian</ButtonLink>
           </div>
@@ -43,19 +36,19 @@ export default function SetupPage() {
       </div>
 
       <p className="mt-8 text-xs text-ink-faint">
-        Browsing{" "}
+        Browsing needs no account:{" "}
         <Link href="/curriculum" className="underline">
           curriculum
         </Link>
         ,{" "}
         <Link href="/coops" className="underline">
           co-ops
-        </Link>{" "}
-        and{" "}
+        </Link>
+        ,{" "}
         <Link href="/exchange" className="underline">
-          the exchange
-        </Link>{" "}
-        never requires an account.
+          exchange
+        </Link>
+        .
       </p>
     </div>
   );

@@ -32,8 +32,7 @@ export default async function ConsentPage({
       {cancelled ? (
         <div className="mt-6">
           <Alert>
-            The purchase was cancelled, so no consent was recorded and no account
-            was created. You can start it again below.
+            Cancelled. No consent recorded, no account created.
           </Alert>
         </div>
       ) : null}
@@ -42,8 +41,7 @@ export default async function ConsentPage({
         <div className="mt-6">
           <Alert>
             {record.refusal_reason ?? "That payment method could not be accepted."}{" "}
-            The charge was refunded. Please use a card held by a parent or
-            guardian, or contact us to arrange another method.
+            Refunded. Use a parent or guardian&apos;s card.
           </Alert>
         </div>
       ) : null}
@@ -53,13 +51,11 @@ export default async function ConsentPage({
           {consentStatement(record.child_account_name)}
         </p>
         <p className="mt-4 text-sm text-ink-soft">
-          The licence is {price}, charged once. The charge is what verifies that a
-          parent gave consent, because your card issuer notifies you of it, so it
-          is a real charge rather than a hold.
+          {price}, charged once. A real charge, not a hold: your card issuer
+          notifies you, which verifies parental consent.
         </p>
         <p className="mt-3 text-xs text-ink-faint">
-          We never see your card details. The processor handles them, and we keep
-          only its transaction reference.
+          We never see your card details.
         </p>
         <div className="mt-6">
           <ConsentForm />
@@ -67,8 +63,7 @@ export default async function ConsentPage({
       </Card>
 
       <p className="mt-6 text-xs text-ink-faint">
-        The account for {record.child_account_name} is created after this step,
-        never before it.
+        {record.child_account_name}&apos;s account is created after this step.
       </p>
     </div>
   );
