@@ -68,3 +68,47 @@ test("reply threads: one per replier, the author's answer reaches only that repl
     assert.match(failure(U_A, reply(L, A, "one more", threadB)) ?? "", /not taking replies/);
   });
 });
+
+test("round-3 fixes: concurrency, clocks, receiving side, block from any row", { skip: ready() ? false : "no local postgres; set TEST_DATABASE_URL" }, async (t) => {
+  bootstrap();
+  psql(`
+    insert into auth.users (id, email) values ('${U_A}','a@t'),('${U_B}','b@t');
+    insert into public.accounts (id, owner_user_id) values ('${A}','${U_A}'),('${B}','${U_B}');
+    insert into public.account_participants (account_id, class) values ('${A}','parent'),('${B}','parent');
+    insert into public.communication_waivers (account_id, version, sha256) values ('${A}','v1',decode(repeat('00',32),'hex')),('${B}','v1',decode(repeat('00',32),'hex'));
+    insert into public.listings (id, category, title, body, state_code, region, posted_by_account, posted_as)
+      values ('${L}','materials','A listing','A body with enough text.','TX','Austin','${A}','parent');
+  `);
+
+  await t.test("the sender cannot choose the clock", () => {
+    asUser(U_B, `insert into public.listing_replies (listing_id, from_account, body, created_at) values ('${L}','${B}','Hello there','2099-01-01');`);
+    assert.equal(psql(`select created_at < now() + interval '1 minute' from public.listing_replies;`).trim(), "t");
+  });
+
+  await t.test("a replier who withdrew the waiver gets no further messages", () => {
+    const thread = asUser(U_B, "select distinct thread_id from public.listing_replies_v;");
+    psql(`update public.communication_waivers set withdrawn_at = now() where account_id='${B}';`);
+    assert.match(failure(U_A, reply(L, A, "Still there?", thread)) ?? "", /not taking replies/);
+  });
+
+  await t.test("the author blocks from the author's own row in the thread", () => {
+    psql(`update public.communication_waivers set withdrawn_at = null where account_id='${B}';`);
+    const thread = asUser(U_B, "select distinct thread_id from public.listing_replies_v;");
+    asUser(U_A, reply(L, A, "Yes it is", thread));
+    const mine = asUser(U_A, "select id from public.listing_replies_v where mine limit 1;");
+    asUser(U_A, `select public.block_reply_sender('${mine}');`);
+    assert.equal(psql(`select count(*) from public.member_blocks;`).trim(), "1");
+  });
+
+  await t.test("replies are write-once for clients and a sender is rate limited", () => {
+    assert.match(failure(U_B, "delete from public.listing_replies;") ?? "", /permission denied/);
+    psql(`insert into public.member_blocks select null where false;`);
+    psql(`delete from public.member_blocks;`);
+    psql(`insert into public.listing_replies (listing_id, from_account, body, thread_id, thread_account) select '${L}','${B}','x', gen_random_uuid(), '${B}' from generate_series(1,60);`);
+    assert.match(failure(U_B, reply(L, B, "one more")) ?? "", /too quickly/);
+  });
+
+  await t.test("whitespace-only titles of any kind are refused", () => {
+    assert.match(failure(U_A, `insert into public.listings (category, title, body, state_code, region, posted_by_account, posted_as) values ('materials', E'\\t\\n ', 'A body with enough text.', 'TX', 'Austin', '${A}', 'parent');`) ?? "", /title_not_blank/);
+  });
+});
