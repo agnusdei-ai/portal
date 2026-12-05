@@ -85,10 +85,10 @@ export function LoginForm({ demo, phone, providers }: LoginOptions) {
       <p className="mt-2 text-sm text-ink-soft">
         {status === "sent"
           ? "Check your email for a one-time sign-in link."
-          : demo
-            ? "Demo. Pick a sample account."
-            : phone
-              ? "We'll text a six-digit PIN to your phone. There is no password."
+          : phone
+            ? "We'll text a six-digit PIN to your phone. There is no password."
+            : demo
+              ? "Demo. Pick a sample account."
               : "We'll email you a sign-in link. There is no password."}
       </p>
 
@@ -101,8 +101,9 @@ export function LoginForm({ demo, phone, providers }: LoginOptions) {
         </div>
       ) : null}
 
+      {demo && phone ? <p className="mt-6 text-xs text-ink-faint">Or try a demo account:</p> : null}
       {demo ? (
-        <form action={demoSignIn} className="mt-6 space-y-2">
+        <form action={demoSignIn} className={phone ? "mt-2 space-y-2" : "mt-6 space-y-2"}>
           {error ? <Alert>{error}</Alert> : null}
           {DEMO_ACCOUNTS.map((a) => (
             <Button key={a.key} type="submit" name="account" value={a.key} variant="secondary" className="w-full">
@@ -112,7 +113,7 @@ export function LoginForm({ demo, phone, providers }: LoginOptions) {
         </form>
       ) : null}
 
-      {!demo && phone ? <PhoneForm next={next} /> : null}
+      {phone ? <PhoneForm next={next} /> : null}
 
       {!demo && !phone && status !== "sent" ? (
         <>
