@@ -10,7 +10,7 @@ import type { Provider } from "@supabase/supabase-js";
 import { demoSignIn } from "./demo-actions";
 import { PhoneForm } from "./phone-form";
 import { ProviderIcon } from "./provider-icons";
-import { DEMO_ACCOUNTS } from "@/lib/auth/demo.mjs";
+import { DEMO_ACCOUNTS, DEMO_PHONE } from "@/lib/auth/demo.mjs";
 
 /** Supabase's Microsoft entry point is the `azure` provider. */
 const PROVIDERS: { id: Provider; label: string }[] = [
@@ -85,6 +85,8 @@ export function LoginForm({ demo, phone, providers }: LoginOptions) {
       <p className="mt-2 text-sm text-ink-soft">
         {status === "sent"
           ? "Check your email for a one-time sign-in link."
+          : phone && demo
+            ? "Demo. Nothing is texted and no number is stored."
           : phone
             ? "We'll text a six-digit PIN to your phone. There is no password."
             : demo
@@ -101,7 +103,12 @@ export function LoginForm({ demo, phone, providers }: LoginOptions) {
         </div>
       ) : null}
 
-      {phone ? <PhoneForm next={next} /> : null}
+      {phone && demo ? (
+        <p className="mt-4 text-xs text-ink-soft">
+          Test number {DEMO_PHONE.display}, PIN {DEMO_PHONE.pin}. Real numbers are not accepted.
+        </p>
+      ) : null}
+      {phone ? <PhoneForm next={next} prefill={demo ? DEMO_PHONE.display : undefined} /> : null}
 
       {demo && phone ? <p className="mt-6 text-xs text-ink-faint">Or try a demo account:</p> : null}
       {demo ? (

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { challengeRequired, mfaSessionState } from "@/lib/auth/aal";
 import { callbackTarget, safeNext } from "@/lib/auth/callback";
+import { demoEnabled, isDemoPhone } from "@/lib/auth/demo.mjs";
 import { normalizePhone, normalizePin, phoneEnabled } from "@/lib/auth/phone.mjs";
 import type { PhoneState } from "@/lib/auth/phone-state";
 
@@ -13,6 +14,9 @@ export async function sendPin(_prev: PhoneState, formData: FormData): Promise<Ph
   if (!phoneEnabled(process.env)) return { step: "phone", error: "Phone sign-in is not available." };
   const phone = normalizePhone(formData.get("phone"));
   if (!phone) return { step: "phone", error: "Enter a mobile number, like 512 555 0123." };
+  if (demoEnabled(process.env) && !isDemoPhone(phone)) {
+    return { step: "phone", error: "Demo: only the test number shown above works. No texts are sent." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({ phone, options: { channel: "sms" } });
@@ -28,7 +32,7 @@ export async function verifyPin(_prev: PhoneState, formData: FormData): Promise<
   if (!phoneEnabled(process.env)) return { step: "phone", error: "Phone sign-in is not available." };
   const phone = normalizePhone(formData.get("phone"));
   const token = normalizePin(formData.get("pin"));
-  if (!phone) return { step: "phone" };
+  if (!phone || (demoEnabled(process.env) && !isDemoPhone(phone))) return { step: "phone" };
   if (!token) return { step: "pin", phone, error: "The PIN is six digits." };
 
   const supabase = await createClient();

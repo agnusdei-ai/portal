@@ -35,3 +35,13 @@ export function enabledProviders(env) {
     .map((s) => s.trim().toLowerCase())
     .filter((s) => PROVIDER_IDS.includes(s));
 }
+
+// Demo phone sign-in. No SMS provider is used and no real number is accepted or
+// stored: the demo only takes this Supabase test number, whose fixed PIN is set
+// under Authentication > Providers > Phone > Test numbers (12025550100=123456).
+// 202-555-01xx is reserved for fiction, so it can never reach a real person.
+export const DEMO_PHONE = { number: "+12025550100", display: "202 555 0100", pin: "123456" };
+
+export function isDemoPhone(e164) {
+  return e164 === DEMO_PHONE.number;
+}

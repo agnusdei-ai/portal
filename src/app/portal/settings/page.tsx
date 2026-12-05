@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { PhoneAdd } from "@/components/auth/PhoneAdd";
+import { demoEnabled } from "@/lib/auth/demo.mjs";
 import { phoneEnabled } from "@/lib/auth/phone.mjs";
 import { TotpEnroll } from "@/components/auth/TotpEnroll";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +25,7 @@ export default async function SettingsPage() {
     <div className="mx-auto max-w-4xl px-6 py-12">
       <h1 className="text-3xl font-semibold">Settings</h1>
 
-      {phoneEnabled(process.env) ? (
+      {phoneEnabled(process.env) && !demoEnabled(process.env) ? (
         <>
           <h2 className="mt-10 text-lg font-medium">Phone</h2>
           <p className="mt-1 max-w-xl text-sm text-ink-soft">

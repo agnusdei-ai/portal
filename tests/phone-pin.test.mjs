@@ -41,3 +41,20 @@ test("adding a phone needs a signed-in user, the flag, and the phone_change PIN 
   assert.match(src, /type: "phone_change"/);
   assert.doesNotMatch(src, /createAdminClient/);
 });
+
+import { DEMO_PHONE, demoEnabled, isDemoPhone } from "../src/lib/auth/demo.mjs";
+
+test("the demo takes only its fictional test number", () => {
+  assert.equal(normalizePhone(DEMO_PHONE.display), DEMO_PHONE.number);
+  assert.equal(isDemoPhone(DEMO_PHONE.number), true);
+  assert.equal(isDemoPhone("+15125550123"), false);
+  assert.match(DEMO_PHONE.number, /^\+1\d{3}55501\d{2}$/);
+  assert.equal(demoEnabled({ DEMO_MODE: "1" }), true);
+});
+
+test("in demo mode both phone actions refuse any other number, and settings stores none", () => {
+  const login = readFileSync(new URL("../src/app/login/phone-actions.ts", import.meta.url), "utf8");
+  assert.equal((login.match(/isDemoPhone\(/g) ?? []).length, 2);
+  const settings = readFileSync(new URL("../src/app/portal/settings/phone-actions.ts", import.meta.url), "utf8");
+  assert.equal((settings.match(/demoEnabled\(process\.env\)/g) ?? []).length, 2);
+});
