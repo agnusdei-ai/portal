@@ -73,6 +73,12 @@ test(
       assert.match(failure(U_AUTHOR, "select public.purge_expired_listings();") ?? "", /permission denied/);
     });
 
+    await t.test("purge refuses a retention that would delete live listings", () => {
+      assert.match(psql("select 1;") && (() => { try { psql("select public.purge_expired_listings(interval '-30 days');"); return ""; } catch (e) { return String(e.stderr); } })(), /at least one day/);
+      assert.match((() => { try { psql("select public.purge_expired_listings(null);"); return ""; } catch (e) { return String(e.stderr); } })(), /at least one day/);
+      assert.equal(psql("select count(*) from public.listings where title = 'Live listing';").trim(), "1");
+    });
+
     await t.test("purge removes listings past retention, keeps recent and reported ones", () => {
       const removed = psql("select public.purge_expired_listings(interval '30 days');").trim();
       assert.equal(removed, "1");
