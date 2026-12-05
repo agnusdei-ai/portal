@@ -101,6 +101,8 @@ export function LoginForm({ demo, phone, providers }: LoginOptions) {
         </div>
       ) : null}
 
+      {phone ? <PhoneForm next={next} /> : null}
+
       {demo && phone ? <p className="mt-6 text-xs text-ink-faint">Or try a demo account:</p> : null}
       {demo ? (
         <form action={demoSignIn} className={phone ? "mt-2 space-y-2" : "mt-6 space-y-2"}>
@@ -112,8 +114,6 @@ export function LoginForm({ demo, phone, providers }: LoginOptions) {
           ))}
         </form>
       ) : null}
-
-      {phone ? <PhoneForm next={next} /> : null}
 
       {!demo && !phone && status !== "sent" ? (
         <>
