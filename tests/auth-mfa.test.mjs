@@ -142,7 +142,7 @@ test("callback routing sends the outcomes where they belong", () => {
 // Wiring, structurally.
 // ===========================================================================
 
-const login = readStripped(new URL("../src/app/login/page.tsx", import.meta.url));
+const login = readStripped(new URL("../src/app/login/login-form.tsx", import.meta.url));
 
 test("the sign-in page offers Google, Microsoft (azure) and GitHub", () => {
   for (const provider of ['"google"', '"azure"', '"github"']) {

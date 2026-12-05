@@ -1,0 +1,33 @@
+"use server";
+
+import { redirect } from "next/navigation";
+
+import { createAdminClient } from "@/lib/abuse/admin";
+import { createClient } from "@/lib/supabase/server";
+import { demoAccount } from "@/lib/auth/demo.mjs";
+
+/**
+ * Demo sign-in: a server-minted magic-link token for one of the seeded
+ * synthetic accounts, redeemed at once so the session cookie is set. Refuses
+ * unless DEMO_MODE=1, and only ever the three accounts in demo.mjs.
+ */
+export async function demoSignIn(formData: FormData) {
+  const account = demoAccount(String(formData.get("account") ?? ""), process.env);
+  if (!account) redirect("/login?error=1");
+
+  const { data, error } = await createAdminClient().auth.admin.generateLink({
+    type: "magiclink",
+    email: account.email,
+  });
+  const tokenHash = data?.properties?.hashed_token;
+  if (error || !tokenHash) redirect("/login?error=1");
+
+  const supabase = await createClient();
+  const { error: verifyError } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: "magiclink",
+  });
+  if (verifyError) redirect("/login?error=1");
+
+  redirect("/portal");
+}
