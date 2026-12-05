@@ -33,3 +33,11 @@ test("the phone actions refuse unless enabled, and route through the MFA gate", 
   assert.match(src, /safeNext\(/);
   assert.doesNotMatch(src, /createAdminClient/);
 });
+
+test("adding a phone needs a signed-in user, the flag, and the phone_change PIN check", () => {
+  const src = readFileSync(new URL("../src/app/portal/settings/phone-actions.ts", import.meta.url), "utf8");
+  assert.equal((src.match(/phoneEnabled\(process\.env\)/g) ?? []).length, 2);
+  assert.match(src, /auth\.getUser\(\)/);
+  assert.match(src, /type: "phone_change"/);
+  assert.doesNotMatch(src, /createAdminClient/);
+});
