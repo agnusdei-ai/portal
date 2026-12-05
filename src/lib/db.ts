@@ -1,5 +1,7 @@
 import { Pool } from "pg";
 
+import { poolTls } from "@/lib/db-ssl.mjs";
+
 /**
  * Direct Postgres, for the `consent` schema only. Supabase does not expose that
  * schema through PostgREST, which is the separation parental-consent.md §4
@@ -16,11 +18,8 @@ export function consentPool(): Pool {
   }
 
   // Reused across hot reloads, which would otherwise open a pool per edit.
-  globalThis.__consentPool ??= new Pool({
-    connectionString,
-    max: 4,
-    ssl: connectionString.includes("localhost") ? undefined : { rejectUnauthorized: true },
-  });
+  const { connectionString: url, ssl } = poolTls(connectionString, { DATABASE_CA: process.env.DATABASE_CA });
+  globalThis.__consentPool ??= new Pool({ connectionString: url, max: 4, ssl });
 
   return globalThis.__consentPool;
 }
