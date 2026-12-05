@@ -19,18 +19,16 @@ export default function HomePage() {
   return (
     <>
       <section className="mx-auto max-w-5xl px-6 pt-20 pb-16">
-        <p className="text-sm font-medium tracking-wide text-brand uppercase">
-          Made for homeschool families
-        </p>
-        <h1 className="mt-4 max-w-2xl text-5xl leading-tight font-semibold text-balance">
-          Find good resources. Meet your community.
+        <h1 className="max-w-2xl text-5xl leading-tight font-semibold text-balance">
+          A homeschool exchange for verified adults.
         </h1>
         <p className="mt-5 max-w-xl text-lg text-ink-soft">
-          Explore homeschool co-ops, browse curriculum, and exchange materials with
-          other families. You can look around without an account.
+          Swap books and supplies, find co-op openings and classes, and message the
+          family who posted. Browsing is open to everyone. Posting and replying are
+          for adults who have passed an identity check.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <ButtonLink href="/exchange">Explore the exchange</ButtonLink>
+          <ButtonLink href="/exchange">Browse the exchange</ButtonLink>
           <ButtonLink href="/coops" variant="secondary">
             Find a co-op
           </ButtonLink>

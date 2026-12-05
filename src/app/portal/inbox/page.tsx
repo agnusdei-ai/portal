@@ -16,7 +16,7 @@ import { ButtonLink, Card } from "@/components/ui";
 import type { ListingReplyView, ListingView } from "@/lib/types";
 
 export const metadata: Metadata = {
-  title: "Replies",
+  title: "Messages",
   description: "Replies to your listings, and your own replies, threaded by listing.",
 };
 
@@ -123,20 +123,20 @@ export default async function InboxPage() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Replies</h1>
+        <h1 className="text-3xl font-semibold">Messages</h1>
         <ButtonLink href="/exchange" variant="secondary">
           Browse the exchange
         </ButtonLink>
       </div>
       <p className="mt-2 max-w-xl text-sm text-ink-soft">
-        Find replies to listings you posted or responded to. These replies
-        are not end-to-end encrypted. Agnus Dei can read them for safety
-        and fraud reviews. They do not create Locuto contacts.
+        Messages about listings you posted or answered. They travel over an
+        encrypted connection, but they are not end-to-end encrypted: Agnus Dei
+        can read them for safety and fraud review.
       </p>
 
       {conversations.length === 0 ? (
         <Card className="mt-8 text-sm text-ink-soft">
-          No replies yet. Browse the Exchange or post a listing to get started.{" "}
+          No messages yet. Browse the Exchange or post a listing to get started.{" "}
           <Link href="/exchange" className="underline">
             Browse the Exchange.
           </Link>

@@ -24,17 +24,19 @@ export async function SiteHeader() {
         </Link>
 
         <nav aria-label="Main navigation" className="order-3 flex w-full flex-wrap items-center gap-x-5 gap-y-2 text-[0.8rem] font-semibold tracking-wide text-ink-soft sm:order-none sm:w-auto">
-          <Link href="/curriculum" className="hover:text-ink">
-            Curriculum
-          </Link>
-          <Link href="/search" className="hover:text-ink">
-            Resources
-          </Link>
-          <Link href="/coops" className="hover:text-ink">
-            Find co-ops
-          </Link>
           <Link href="/exchange" className="hover:text-ink">
             Exchange
+          </Link>
+          {user ? (
+            <Link href="/portal/inbox" className="hover:text-ink">
+              Messages
+            </Link>
+          ) : null}
+          <Link href="/coops" className="hover:text-ink">
+            Co-ops
+          </Link>
+          <Link href="/curriculum" className="hover:text-ink">
+            Curriculum
           </Link>
           <Link href="/docs" className="hover:text-ink">
             Help

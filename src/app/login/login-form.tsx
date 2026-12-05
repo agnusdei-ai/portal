@@ -83,10 +83,10 @@ export function LoginForm({ demo, providers }: LoginOptions) {
       </h1>
       <p className="mt-2 text-sm text-ink-soft">
         {status === "sent"
-          ? "Check your email for a sign-in link."
+          ? "Check your email for a one-time sign-in link."
           : demo
             ? "Demo. Pick a sample account."
-            : "We'll email you a link — no password to remember."}
+            : "We'll email you a sign-in link. There is no password."}
       </p>
 
       {expired && status !== "sent" ? (
