@@ -75,11 +75,22 @@ on conflict (slug) do update set
 -- ---------------------------------------------------------------------------
 -- Synthetic accounts, classes, vouches, waivers
 -- ---------------------------------------------------------------------------
-insert into auth.users (id, email, email_confirmed_at) values
-  ('00000000-0000-4000-8000-0000000000a1', 'demo-parent@example.invalid', now()),
-  ('00000000-0000-4000-8000-0000000000a2', 'demo-teacher@example.invalid', now()),
-  ('00000000-0000-4000-8000-0000000000a3', 'demo-coop@example.invalid', now())
-on conflict (id) do update set email_confirmed_at = coalesce(auth.users.email_confirmed_at, excluded.email_confirmed_at);
+-- GoTrue looks users up by instance_id and aud and scans the token columns as
+-- strings, so a bare (id, email) row is invisible to admin.generateLink.
+insert into auth.users (
+  id, instance_id, aud, role, email, email_confirmed_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  raw_app_meta_data, raw_user_meta_data
+) values
+  ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'demo-parent@example.invalid', now(), '', '', '', '', '{"provider":"email","providers":["email"]}', '{}'),
+  ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'demo-teacher@example.invalid', now(), '', '', '', '', '{"provider":"email","providers":["email"]}', '{}'),
+  ('00000000-0000-4000-8000-0000000000a3', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'demo-coop@example.invalid', now(), '', '', '', '', '{"provider":"email","providers":["email"]}', '{}')
+on conflict (id) do update set
+  instance_id = excluded.instance_id, aud = excluded.aud, role = excluded.role,
+  email_confirmed_at = coalesce(auth.users.email_confirmed_at, excluded.email_confirmed_at),
+  confirmation_token = excluded.confirmation_token, recovery_token = excluded.recovery_token,
+  email_change_token_new = excluded.email_change_token_new, email_change = excluded.email_change,
+  raw_app_meta_data = excluded.raw_app_meta_data, raw_user_meta_data = excluded.raw_user_meta_data;
 
 insert into public.accounts (id, owner_user_id, state_code) values
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a1', 'TX'),
