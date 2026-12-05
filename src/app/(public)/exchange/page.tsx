@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/lib/exchange/schema";
 import { ButtonLink, Card } from "@/components/ui";
 import type { ListingCategory, ListingView } from "@/lib/types";
-import { resolveArea } from "@/lib/coop/areas.mjs";
+import { areaChoices, nearbyCities, resolveArea } from "@/lib/coop/areas.mjs";
 
 export const metadata: Metadata = {
   title: "Share and exchange homeschool materials",
@@ -21,6 +21,7 @@ export default async function ExchangePage({
   const { state, category, posted, near } = await searchParams;
   const asked = near?.trim();
   const area = asked ? resolveArea(asked) : null;
+  const choices = asked && !area ? areaChoices(asked) : [];
   const supabase = await createClient();
 
   let query = supabase
@@ -33,8 +34,10 @@ export default async function ExchangePage({
 
   if (state) query = query.eq("state_code", state.toUpperCase());
   if (isCategory(category)) query = query.eq("category", category);
-  // The label comes from our own area table, so it carries no LIKE wildcards.
-  if (area) query = query.ilike("region", area.label);
+  // Regions are free text, so match the area's city and the cities around it. The
+  // names come from our own table (letters, spaces, . ' - only), so they carry
+  // no LIKE wildcards and need only the quotes PostgREST wants in a list.
+  if (area) query = query.or(nearbyCities(area).map((c) => `region.ilike."${c}"`).join(","));
 
   const { data } = await query;
   const withNear = (extra: string) => {
@@ -80,13 +83,24 @@ export default async function ExchangePage({
         </button>
         {area && (
           <p role="status" className="text-sm text-ink-soft">
-            Showing listings in {area.label}.{" "}
+            Showing listings in and around {area.label}.{" "}
             <a href={isCategory(category) ? `/exchange?category=${category}` : "/exchange"} className="underline">Show all areas</a>
           </p>
         )}
         {asked && !area && (
           <p role="status" className="text-sm text-ink-soft">
-            We don&apos;t have that ZIP or city yet, so every area is shown.
+            {choices.length > 0 ? (
+              <>
+                Which one?{" "}
+                {choices.map((c) => (
+                  <a key={c} href={`/exchange?near=${encodeURIComponent(c)}`} className="mr-2 underline">
+                    {c}
+                  </a>
+                ))}
+              </>
+            ) : (
+              "We don't recognise that ZIP or city, so every area is shown. Try a five-digit ZIP, or a city and state like Austin, TX."
+            )}
           </p>
         )}
       </form>
@@ -105,7 +119,7 @@ export default async function ExchangePage({
 
       {listings.length === 0 ? (
         <Card className="mt-8 text-sm text-ink-soft">
-          Nothing here just yet{area ? ` in ${area.label}` : ""}. Try another category
+          Nothing here just yet{area ? ` in or around ${area.label}` : ""}. Try another category
           {area ? " or area" : ""}, or check back later.
         </Card>
       ) : (

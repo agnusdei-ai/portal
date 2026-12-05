@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { distanceBand, orderByDistance } from "../src/lib/coop/geo.mjs";
-import { resolveArea } from "../src/lib/coop/areas.mjs";
+import { areaChoices, nearbyCities, resolveArea } from "../src/lib/coop/areas.mjs";
+import zipAreas from "../src/lib/coop/zip-areas.data.mjs";
 import { readStripped } from "./helpers.mjs";
 
 /**
@@ -125,24 +126,64 @@ test("the near-me component never transmits or persists coordinates", () => {
   }
 });
 
-test("a ZIP or a city resolves to the same coarse area, case and spacing aside", () => {
+test("a ZIP, a ZIP+4 and a city with its state all resolve, case and spacing aside", () => {
   const byZip = resolveArea(" 78626 ");
-  const byCity = resolveArea("GEORGETOWN");
-  assert.deepEqual(byZip, byCity);
-  assert.equal(byZip.label, "Georgetown");
+  assert.equal(byZip.label, "Georgetown, TX");
+  assert.deepEqual(resolveArea("78626-1234"), byZip);
+  const byCity = resolveArea("GEORGETOWN,  tx");
+  assert.equal(byCity.label, byZip.label);
+  assert.deepEqual(resolveArea("Georgetown TX"), byCity);
+});
+
+test("the table covers the whole country, Alaska and Hawaii included", () => {
+  const labels = {
+    10001: "New York, NY",
+    60601: "Chicago, IL",
+    90210: "Beverly Hills, CA",
+    98101: "Seattle, WA",
+    33101: "Miami, FL",
+    59401: "Great Falls, MT",
+    99501: "Anchorage, AK",
+    96813: "Honolulu, HI",
+  };
+  for (const [zip, label] of Object.entries(labels)) {
+    assert.equal(resolveArea(zip)?.label, label, zip);
+  }
+  assert.ok(zipAreas.split("\n").length > 40000, "expected the full US postal table");
+});
+
+test("a city name shared by several states asks which one instead of guessing", () => {
+  assert.equal(resolveArea("Springfield"), null);
+  assert.ok(areaChoices("springfield").includes("Springfield, IL"));
+  assert.equal(resolveArea("Springfield, IL").state, "IL");
+  assert.equal(resolveArea("St Louis, MO").city, "Saint Louis");
 });
 
 test("an unknown ZIP or city resolves to nothing rather than a guessed location", () => {
-  assert.equal(resolveArea("99999"), null);
+  assert.equal(resolveArea("00000"), null);
   assert.equal(resolveArea("Atlantis"), null);
   assert.equal(resolveArea(""), null);
+  assert.deepEqual(areaChoices("Atlantis"), []);
 });
 
-test("a resolved area is never finer than a co-op's published metro precision", () => {
-  for (const query of ["78701", "75252", "77494", "san antonio"]) {
-    const { lat, lng } = resolveArea(query);
-    for (const v of [lat, lng]) {
-      assert.equal(Math.round(v * 10) / 10, v, `${query}: ${v} is finer than 0.1 degree`);
+test("no row in the table is finer than a co-op's published metro precision", () => {
+  for (const row of zipAreas.split("\n")) {
+    const [zip, , , lat, lng] = row.split("|");
+    for (const v of [Number(lat), Number(lng)]) {
+      assert.equal(Math.round(v * 10) / 10, v, `${zip}: ${v} is finer than 0.1 degree`);
     }
   }
+  for (const query of ["Austin, TX", "Dallas, TX", "Boston, MA"]) {
+    const { lat, lng } = resolveArea(query);
+    for (const v of [lat, lng]) assert.equal(Math.round(v * 10) / 10, v, query);
+  }
+});
+
+test("nearby cities start with the area's own and stay bounded", () => {
+  const austin = resolveArea("78701");
+  const near = nearbyCities(austin);
+  assert.equal(near[0], "Austin");
+  assert.ok(near.includes("Cedar Park"));
+  assert.ok(!near.includes("Dallas"));
+  assert.ok(nearbyCities(resolveArea("10001")).length <= 40);
 });

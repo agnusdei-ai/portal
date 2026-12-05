@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { ButtonLink, Card } from "@/components/ui";
 import { CoopDirectory } from "@/components/coops/directory";
-import { resolveArea } from "@/lib/coop/areas.mjs";
+import { areaChoices, resolveArea } from "@/lib/coop/areas.mjs";
 
 export const metadata: Metadata = {
   title: "Homeschool co-op directory",
@@ -17,7 +17,9 @@ export default async function CoopsPage({
   searchParams: Promise<{ state?: string; near?: string }>;
 }) {
   const { state, near } = await searchParams;
-  const area = near?.trim() ? resolveArea(near) : null;
+  const asked = near?.trim();
+  const area = asked ? resolveArea(asked) : null;
+  const choices = asked && !area ? areaChoices(asked) : [];
   const supabase = await createClient();
   let q = supabase
     .from("coop_listings")
@@ -25,8 +27,19 @@ export default async function CoopsPage({
       "id, name, state_code, region, description, meeting_day, meeting_area_lat, meeting_area_lng, meeting_area_radius_mi",
     )
     .eq("is_listed", true)
-    .order("name");
+    .order("name")
+    .limit(500);
   if (state) q = q.eq("state_code", state.toUpperCase());
+  if (area) {
+    // About 100 miles each way; co-ops with no published area stay in, by state.
+    const dLat = 1.5;
+    const dLng = dLat / Math.cos((area.lat * Math.PI) / 180);
+    q = q.or(
+      `and(meeting_area_lat.gte.${area.lat - dLat},meeting_area_lat.lte.${area.lat + dLat},` +
+        `meeting_area_lng.gte.${area.lng - dLng},meeting_area_lng.lte.${area.lng + dLng}),` +
+        `and(meeting_area_lat.is.null,state_code.eq.${area.state})`,
+    );
+  }
   const { data } = await q;
   const coops = data ?? [];
 
@@ -55,16 +68,27 @@ export default async function CoopsPage({
         >
           Find co-ops near this area
         </button>
-        {near?.trim() && !area && (
+        {asked && !area && (
           <p role="status" className="text-sm text-ink-soft">
-            We don&apos;t have that ZIP or city yet, so the list stays in name order.
+            {choices.length > 0 ? (
+              <>
+                Which one?{" "}
+                {choices.map((c) => (
+                  <a key={c} href={`?near=${encodeURIComponent(c)}`} className="mr-2 underline">
+                    {c}
+                  </a>
+                ))}
+              </>
+            ) : (
+              "We don't recognise that ZIP or city, so the list stays in name order. Try a five-digit ZIP, or a city and state like Austin, TX."
+            )}
           </p>
         )}
       </form>
 
       {coops.length === 0 ? (
         <Card className="mt-8 text-sm text-ink-soft">
-          No co-ops listed{state ? ` in ${state.toUpperCase()}` : ""} yet.
+          No co-ops listed{area ? ` within about 100 miles of ${area.label}` : state ? ` in ${state.toUpperCase()}` : ""} yet.
           Try another area or check back later.
         </Card>
       ) : (

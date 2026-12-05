@@ -12,7 +12,7 @@
  * @param {{ lat: number, lng: number }} from
  * @param {{ lat: number, lng: number }} to
  */
-function haversineMiles(from, to) {
+export function haversineMiles(from, to) {
   const radians = Math.PI / 180;
   const dLat = (to.lat - from.lat) * radians;
   const dLng = (to.lng - from.lng) * radians;
