@@ -141,6 +141,7 @@ export async function replyToListing(
 
   const parsed = replySchema.safeParse({
     listing_id: formData.get("listing_id"),
+    thread_id: formData.get("thread_id") || undefined,
     body: formData.get("body"),
   });
 
@@ -170,6 +171,7 @@ export async function replyToListing(
   const { error } = await supabase.from("listing_replies").insert({
     listing_id: parsed.data.listing_id,
     from_account: accountId,
+    ...(parsed.data.thread_id ? { thread_id: parsed.data.thread_id } : {}),
     body: parsed.data.body,
   });
 

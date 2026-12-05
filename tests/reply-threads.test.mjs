@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { dbHarness } from "./helpers.mjs";
+
+const { psql, asUser, failure, ready, bootstrap } = dbHarness("reply_threads_test");
+const U_A = "11111111-1111-1111-1111-111111111111"; // author
+const U_B = "22222222-2222-2222-2222-222222222222"; // replier 1
+const U_C = "33333333-3333-3333-3333-333333333333"; // replier 2
+const U_D = "44444444-4444-4444-4444-444444444444"; // bystander
+const A = "aaaaaaaa-0000-0000-0000-000000000001";
+const B = "aaaaaaaa-0000-0000-0000-000000000002";
+const C = "aaaaaaaa-0000-0000-0000-000000000003";
+const D = "aaaaaaaa-0000-0000-0000-000000000004";
+const L = "bbbbbbbb-0000-0000-0000-000000000001";
+
+const reply = (listing, from, body, thread = "") =>
+  `insert into public.listing_replies (listing_id, from_account, body${thread ? ", thread_id" : ""}) values ('${listing}','${from}','${body}'${thread ? `,'${thread}'` : ""});`;
+
+test("reply threads: one per replier, the author's answer reaches only that replier", { skip: ready() ? false : "no local postgres; set TEST_DATABASE_URL" }, async (t) => {
+  bootstrap();
+  psql(`
+    insert into auth.users (id, email) values ('${U_A}','a@t'),('${U_B}','b@t'),('${U_C}','c@t'),('${U_D}','d@t');
+    insert into public.accounts (id, owner_user_id) values ('${A}','${U_A}'),('${B}','${U_B}'),('${C}','${U_C}'),('${D}','${U_D}');
+    insert into public.account_participants (account_id, class) values ('${A}','parent'),('${B}','parent'),('${C}','parent'),('${D}','parent');
+    insert into public.communication_waivers (account_id, version, sha256) values ('${A}','v1','\\x00'),('${B}','v1','\\x00'),('${C}','v1','\\x00'),('${D}','v1','\\x00');
+    insert into public.listings (id, category, title, body, state_code, region, posted_by_account, posted_as)
+      values ('${L}','materials','A listing','A body with enough text.','TX','Austin','${A}','parent');
+  `);
+
+  let threadB;
+  await t.test("each replier gets one thread, reused on later replies", () => {
+    asUser(U_B, reply(L, B, "B first"));
+    asUser(U_B, reply(L, B, "B second"));
+    asUser(U_C, reply(L, C, "C first"));
+    assert.equal(asUser(U_A, "select count(distinct thread_id) from public.listing_replies_v;"), "2");
+    threadB = asUser(U_B, "select distinct thread_id from public.listing_replies_v;");
+    assert.match(threadB, /^[0-9a-f-]{36}$/);
+  });
+
+  await t.test("the author answers a thread; that replier sees it, the other does not", () => {
+    assert.equal(failure(U_A, reply(L, A, "Yes, still here", threadB)), null);
+    assert.deepEqual(asUser(U_B, "select body from public.listing_replies_v order by created_at;").split("\n"), ["B first", "B second", "Yes, still here"]);
+    assert.equal(asUser(U_C, "select count(*) from public.listing_replies_v;"), "1");
+    assert.equal(asUser(U_D, "select count(*) from public.listing_replies_v;"), "0");
+    assert.equal(asUser(U_A, "select count(*) from public.listing_replies_v;"), "4");
+  });
+
+  await t.test("a client cannot choose someone else's thread", () => {
+    // C names B's thread id: the trigger overwrites it with C's own.
+    asUser(U_C, reply(L, C, "C tries the other thread", threadB));
+    assert.equal(asUser(U_B, "select count(*) from public.listing_replies_v;"), "3");
+    assert.equal(asUser(U_C, "select count(*) from public.listing_replies_v;"), "2");
+  });
+
+  await t.test("the author must name a real thread of that listing", () => {
+    assert.match(failure(U_A, reply(L, A, "x", "cccccccc-9999-0000-0000-000000000009")) ?? "", /No such conversation/);
+  });
+
+  await t.test("thread columns stay hidden except the opaque key", () => {
+    assert.match(failure(U_B, "select thread_account from public.listing_replies;") ?? "", /permission denied/);
+    assert.match(failure(U_B, "select from_account from public.listing_replies_v;") ?? "", /column|does not exist|permission/);
+  });
+
+  await t.test("blocking a replier stops the author's answers in that thread too", () => {
+    const replyId = asUser(U_A, "select id from public.listing_replies_v where not mine order by created_at limit 1;");
+    asUser(U_A, `select public.block_reply_sender('${replyId}');`);
+    assert.match(failure(U_B, reply(L, B, "still there?")) ?? "", /not taking replies/);
+    assert.match(failure(U_A, reply(L, A, "one more", threadB)) ?? "", /not taking replies/);
+  });
+});

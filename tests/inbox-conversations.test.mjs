@@ -122,3 +122,19 @@ test("stamps render in a fixed locale and zone, or not at all", () => {
   assert.equal(formatStamp("2026-10-09T15:04:00Z"), "Oct 9, 3:04 PM");
   assert.equal(formatStamp(null), "");
 });
+
+test("one listing with two repliers is two conversations, keyed by thread", () => {
+  const mine = listing("listing-a", READER);
+  const t = (id, thread, from, at) => ({ ...reply(id, "listing-a", from, at), thread_id: thread });
+  const conversations = buildConversations(
+    [
+      t("r1", "thread-1", OTHER, "2026-10-08T10:00:00Z"),
+      t("r2", "thread-2", "third", "2026-10-08T11:00:00Z"),
+      t("r3", "thread-1", READER, "2026-10-08T12:00:00Z"),
+    ],
+    [mine],
+  );
+  assert.deepEqual(conversations.map((c) => c.threadId), ["thread-1", "thread-2"]);
+  assert.deepEqual(conversations[0].replies.map((r) => r.id), ["r1", "r3"]);
+  assert.equal(conversations[0].role, "owner_and_sender");
+});

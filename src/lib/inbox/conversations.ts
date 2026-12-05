@@ -16,7 +16,11 @@ import type { ListingReplyView, ListingView } from "@/lib/types";
 export type ConversationRole = "owner" | "sender" | "owner_and_sender";
 
 export type Conversation = {
-  /** Replies thread by listing; the listing id is the conversation key. */
+  /**
+   * One conversation per replier per listing (0014): the thread id is the key.
+   * Replies without one (older data, tests) fall back to the listing id.
+   */
+  threadId: string;
   listingId: string;
   /**
    * Null when the listing row is no longer readable — an own reply on an
@@ -47,12 +51,14 @@ export function buildConversations(
 
   const groups = new Map<string, ListingReplyView[]>();
   for (const reply of replies) {
-    const group = groups.get(reply.listing_id) ?? [];
+    const key = reply.thread_id ?? reply.listing_id;
+    const group = groups.get(key) ?? [];
     group.push(reply);
-    groups.set(reply.listing_id, group);
+    groups.set(key, group);
   }
 
-  const conversations: Conversation[] = [...groups].map(([listingId, group]) => {
+  const conversations: Conversation[] = [...groups].map(([threadId, group]) => {
+    const listingId = group[0].listing_id;
     const ordered = [...group].sort((a, b) => a.created_at.localeCompare(b.created_at));
     // `mine` is computed in the database (0008); no account id reaches here.
     const incoming = ordered.filter((r) => !r.mine);
@@ -62,6 +68,7 @@ export function buildConversations(
       isOwner && isSender ? "owner_and_sender" : isOwner ? "owner" : "sender";
 
     return {
+      threadId,
       listingId,
       listing: byListing.get(listingId) ?? null,
       role,

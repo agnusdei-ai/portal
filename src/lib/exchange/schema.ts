@@ -207,6 +207,8 @@ export const listingSchema = z
 
 export const replySchema = z.object({
   listing_id: z.string().uuid(),
+  /** Only the listing's author sends one: which conversation this answers. */
+  thread_id: z.string().uuid().optional(),
   body: noProhibited("body")
     .pipe(z.string().trim().min(1, "Write something.").max(2000)),
 });

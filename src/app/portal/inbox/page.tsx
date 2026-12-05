@@ -58,7 +58,7 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
             <span className="font-medium text-ink">A listing no longer available</span>
           )}
           <UnreadBadge
-            conversationId={conversation.listingId}
+            conversationId={conversation.threadId}
             latestIncomingAt={conversation.latestIncomingAt}
             markRead
           />
@@ -95,7 +95,10 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
         </ul>
 
         <div className="mt-4 border-t border-rule pt-4">
-          <ReplyForm listingId={conversation.listingId} />
+          <ReplyForm
+            listingId={conversation.listingId}
+            threadId={conversation.role === "sender" ? undefined : conversation.threadId}
+          />
         </div>
       </Card>
     </li>
@@ -155,7 +158,7 @@ export default async function InboxPage() {
       ) : (
         <ul className="mt-8 space-y-6">
           {conversations.map((conversation) => (
-            <ConversationCard key={conversation.listingId} conversation={conversation} />
+            <ConversationCard key={conversation.threadId} conversation={conversation} />
           ))}
         </ul>
       )}

@@ -125,6 +125,8 @@ export type ListingReply = {
   id: string;
   listing_id: string;
   from_account: string;
+  /** Opaque conversation key (0014): one per replier per listing. */
+  thread_id: string;
   body: string;
   created_at: string;
 };
