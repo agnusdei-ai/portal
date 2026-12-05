@@ -117,7 +117,7 @@ export default async function ExchangePage({
         ) : (
           <ul>
             {listings.map((l) => (
-              <li key={l.id} className="flex gap-3 border-b border-rule/60 py-1.5">
+              <li key={l.id} className="flex gap-3 border-b border-rule/60 py-1 leading-snug">
                 <span className="w-14 shrink-0 text-ink-faint">
                   {new Date(l.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
                 </span>
