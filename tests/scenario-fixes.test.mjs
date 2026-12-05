@@ -49,7 +49,7 @@ test("round-1 scenario fixes hold", { skip: ready() ? false : "no local postgres
     assert.equal(psql(`select version, accepted_at > now() - interval '1 day' from public.communication_waivers where account_id='${B}';`).trim(), "v1|t");
     assert.equal(failure(U_B, `update public.communication_waivers set withdrawn_at='2000-01-01' where account_id='${B}';`), null);
     assert.equal(psql(`select withdrawn_at > now() - interval '1 day' from public.communication_waivers where account_id='${B}';`).trim(), "t");
-    assert.equal(failure(U_B, `update public.communication_waivers set withdrawn_at=null where account_id='${B}';`), null);
+    assert.equal(failure(U_B, `update public.communication_waivers set withdrawn_at=null, version='v1', sha256=decode(repeat('00',32),'hex') where account_id='${B}';`), null);
     assert.equal(psql(`select withdrawn_at is null from public.communication_waivers where account_id='${B}';`).trim(), "t");
   });
 

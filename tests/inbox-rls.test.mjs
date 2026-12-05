@@ -80,7 +80,7 @@ test(
       asUser(
         user,
         `insert into public.communication_waivers (account_id, version, sha256)
-         values (public.current_account_id(), 'test', decode('00', 'hex'));`,
+         values (public.current_account_id(), 'test', decode(repeat('00', 32), 'hex'));`,
       );
     }
 
