@@ -159,6 +159,15 @@ test("a city name shared by several states asks which one instead of guessing", 
   assert.equal(resolveArea("St Louis, MO").city, "Saint Louis");
 });
 
+test("a real ZIP the dump lacks resolves to its district, not to nothing", () => {
+  // 94632 is an Oakland non-geographic ZIP; the dump has no row for it.
+  assert.ok(!zipAreas.includes("94632|"));
+  const a = resolveArea("94632");
+  assert.equal(a?.state, "CA");
+  assert.ok(a && a.lat > 37 && a.lat < 38.5 && a.lng > -123 && a.lng < -121.5);
+  assert.equal(resolveArea("94632-1234")?.label, a?.label);
+});
+
 test("an unknown ZIP or city resolves to nothing rather than a guessed location", () => {
   assert.equal(resolveArea("00000"), null);
   assert.equal(resolveArea("Atlantis"), null);

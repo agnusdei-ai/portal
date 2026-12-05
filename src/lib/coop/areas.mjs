@@ -52,6 +52,31 @@ function load() {
 }
 
 /**
+ * A real ZIP the dump lacks (PO-box, unique-organisation and new ZIPs have no
+ * geography of their own) resolves to the ZIPs that share its leading digits:
+ * four first, then three, the sectional centre. The area is the mean of those
+ * ZIPs, named for the one nearest that mean, so it is a district and never a
+ * point; null when no ZIP shares even three digits.
+ * @param {string} zip
+ * @param {Map<string, Area>} zips
+ * @returns {Area | null}
+ */
+function nearestByPrefix(zip, zips) {
+  for (const len of [4, 3]) {
+    const prefix = zip.slice(0, len);
+    const group = [];
+    for (const [z, a] of zips) if (z.startsWith(prefix)) group.push(a);
+    if (group.length === 0) continue;
+    const lat = round(group.reduce((n, a) => n + a.lat, 0) / group.length);
+    const lng = round(group.reduce((n, a) => n + a.lng, 0) / group.length);
+    const centre = { lat, lng };
+    const near = group.reduce((best, a) => (haversineMiles(centre, a) < haversineMiles(centre, best) ? a : best));
+    return { lat, lng, city: near.city, state: near.state, label: near.label };
+  }
+  return null;
+}
+
+/**
  * @param {string} query a ZIP (or ZIP+4), "City", or "City, ST"
  * @returns {Area | null} null when unknown or when a bare city name is shared by
  *   several states (ask with {@link areaChoices}); the caller says so rather
@@ -61,7 +86,7 @@ export function resolveArea(query) {
   const { zips, cities, states, names } = load();
   const q = norm(query);
   const zip = /^(\d{5})(-\d{4})?$/.exec(q);
-  if (zip) return zips.get(zip[1]) ?? null;
+  if (zip) return zips.get(zip[1]) ?? nearestByPrefix(zip[1], zips);
 
   const whole = canon(q);
   const inStates = names.get(whole);
