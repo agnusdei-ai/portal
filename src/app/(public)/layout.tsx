@@ -1,9 +1,6 @@
-import { SiteHeader } from "@/components/site-header";
-
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader />
+    <div className="flex flex-1 flex-col">
       <main className="flex-1">{children}</main>
       <footer className="border-t border-rule">
         <div className="mx-auto max-w-5xl px-6 py-8 text-sm text-ink-faint">

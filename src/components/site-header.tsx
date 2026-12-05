@@ -10,13 +10,20 @@ export async function SiteHeader() {
   } = await supabase.auth.getUser();
 
   return (
-    <header className="border-b border-rule bg-parchment/80 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-6 py-4 sm:gap-6">
-        <Link href="/" className="font-serif text-lg font-semibold text-ink">
-          Agnus&nbsp;Dei
+    <header className="border-b border-rule bg-parchment">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-6 py-3 sm:gap-6">
+        <Link href="/" aria-label="Agnus Dei Technologies home" className="inline-flex shrink-0 items-center gap-3 text-ink">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/agnus-dei-logo.webp" alt="" width={44} height={44} className="size-11 object-contain" />
+          <span className="font-serif text-base leading-tight font-semibold tracking-[0.14em] sm:text-lg">
+            AGNUS DEI
+            <small className="block font-sans text-[0.57rem] font-semibold tracking-[0.3em] text-ink-faint">
+              TECHNOLOGIES
+            </small>
+          </span>
         </Link>
 
-        <nav aria-label="Main navigation" className="order-3 flex w-full flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft sm:order-none sm:w-auto">
+        <nav aria-label="Main navigation" className="order-3 flex w-full flex-wrap items-center gap-x-5 gap-y-2 text-[0.8rem] font-semibold tracking-wide text-ink-soft sm:order-none sm:w-auto">
           <Link href="/curriculum" className="hover:text-ink">
             Curriculum
           </Link>

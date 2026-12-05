@@ -1,20 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-parchment: #faf7f2;
-  --color-parchment-deep: #f2ece1;
-  --color-ink: #1c1917;
-  --color-ink-soft: #57534e;
-  --color-ink-faint: #8a8279;
-  --color-rule: #e2dbcf;
+  /* The agnusdei.ai palette (agnusdei-ai/bede, site/assets/cohesive-theme.css):
+     warm paper, ink navy, restrained gilt. */
+  --color-parchment: #fbf8f1;
+  --color-parchment-deep: #f2ecdf;
+  --color-ink: #1b2b3b;
+  --color-ink-soft: #394957;
+  --color-ink-faint: #536067;
+  --color-rule: #d9d0c0;
 
-  /* Liturgical deep red — used sparingly, for primary action only. */
-  --color-brand: #7a2230;
-  --color-brand-hover: #641b27;
-  --color-brand-tint: #f7ecec;
+  /* Ink navy: accents and filled states. Gilt is the primary action. */
+  --color-brand: #1b2b3b;
+  --color-brand-hover: #2c4256;
+  --color-brand-tint: #f2ecdf;
+  --color-gilt: #92703b;
+  --color-link: #1f4e8c;
+  --color-gilt-fill: #c4a45f;
+  --color-gilt-fill-hover: #dbc58d;
+  --color-gilt-edge: #b99a5b;
+  /* Errors and warnings only. */
+  --color-alert: #7e4137;
+  --color-alert-tint: #f6ece8;
 
-  --font-serif: Iowan Old Style, Palatino, "Palatino Linotype", Georgia, serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 :root {
@@ -37,7 +47,7 @@ h3 {
 
 /* Consistent focus ring — the wizard is keyboard-heavy. */
 :where(a, button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--color-gilt);
   outline-offset: 2px;
   border-radius: 2px;
 }

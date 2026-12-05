@@ -4,13 +4,13 @@ import type { ComponentProps } from "react";
 type ButtonVariant = "primary" | "secondary" | "ghost";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-hover",
+  primary: "bg-gilt-fill text-ink ring-1 ring-gilt-edge hover:bg-gilt-fill-hover",
   secondary: "bg-white text-ink ring-1 ring-rule hover:bg-parchment-deep",
   ghost: "text-ink-soft hover:text-ink hover:bg-parchment-deep",
 };
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Button({
   variant = "primary",
@@ -51,7 +51,7 @@ export function Field({
       {hint ? <span className="mt-0.5 block text-xs text-ink-faint">{hint}</span> : null}
       <div className="mt-1.5">{children}</div>
       {errors?.length ? (
-        <span role="alert" className="mt-1 block text-xs text-brand">
+        <span role="alert" className="mt-1 block text-xs text-alert">
           {errors[0]}
         </span>
       ) : null}
@@ -78,7 +78,7 @@ export function Alert({ children }: { children: React.ReactNode }) {
   return (
     <div
       role="alert"
-      className="rounded-md border border-brand/25 bg-brand-tint px-3 py-2 text-sm text-brand"
+      className="rounded-md border border-alert/25 bg-alert-tint px-3 py-2 text-sm text-alert"
     >
       {children}
     </div>

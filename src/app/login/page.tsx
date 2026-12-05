@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center px-6">
+    <div className="flex flex-1 items-center justify-center px-6 py-12">
       <Suspense fallback={null}>
         <LoginForm
           demo={demoEnabled(process.env)}

@@ -95,7 +95,7 @@ export function ListingForm({ classes }: { classes: ParticipantClass[] }) {
         </span>
       </label>
       {state.fieldErrors?.attested ? (
-        <p role="alert" className="text-xs text-brand">
+        <p role="alert" className="text-xs text-alert">
           {state.fieldErrors.attested[0]}
         </p>
       ) : null}

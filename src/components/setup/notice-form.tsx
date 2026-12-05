@@ -33,7 +33,7 @@ export function NoticeForm() {
         </span>
       </label>
       {state.fieldErrors?.acknowledged ? (
-        <p role="alert" className="text-xs text-brand">
+        <p role="alert" className="text-xs text-alert">
           {state.fieldErrors.acknowledged[0]}
         </p>
       ) : null}
