@@ -106,9 +106,19 @@ test("round-3 fixes: concurrency, clocks, receiving side, block from any row", {
     psql(`delete from public.member_blocks;`);
     psql(`insert into public.listing_replies (listing_id, from_account, body, thread_id, thread_account) select '${L}','${B}','x', gen_random_uuid(), '${B}' from generate_series(1,60);`);
     assert.match(failure(U_B, reply(L, B, "one more")) ?? "", /too quickly/);
+    assert.match(failure(U_A, "select public.reply_gate('" + B + "');") ?? "", /as yourself/);
   });
 
   await t.test("whitespace-only titles of any kind are refused", () => {
     assert.match(failure(U_A, `insert into public.listings (category, title, body, state_code, region, posted_by_account, posted_as) values ('materials', E'\\t\\n ', 'A body with enough text.', 'TX', 'Austin', '${A}', 'parent');`) ?? "", /title_not_blank/);
   });
+});
+
+test("invisible-only text is blank, whatever the character", { skip: ready() ? false : "no local postgres; set TEST_DATABASE_URL" }, async () => {
+  for (const ch of ["\u00A0", "\u200B", "\uFEFF", "\u2800", "\u180E", "\u0085"]) {
+    const sql = `insert into public.listings (category, title, body, state_code, region, posted_by_account, posted_as) values ('materials', ${JSON.stringify(ch.repeat(3)).replace(/"/g, "'")}, 'A body with enough text.', 'TX', 'Austin', '${A}', 'parent');`;
+    assert.match(failure(U_A, sql) ?? "", /title_not_blank/, JSON.stringify(ch));
+  }
+  psql(`delete from public.listing_replies;`);
+  assert.match(failure(U_B, reply(L, B, "\u00A0\u00A0\u00A0\u00A0\u00A0")) ?? "", /body_not_blank/);
 });
