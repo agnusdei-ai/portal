@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Provider } from "@supabase/supabase-js";
 
 import { demoEnabled, enabledProviders } from "@/lib/auth/demo.mjs";
+import { phoneEnabled } from "@/lib/auth/phone.mjs";
 import { LoginForm } from "./login-form";
 
 // Read per request: the demo flag and provider list are server-only settings.
@@ -13,6 +14,7 @@ export default function LoginPage() {
       <Suspense fallback={null}>
         <LoginForm
           demo={demoEnabled(process.env)}
+          phone={phoneEnabled(process.env)}
           providers={enabledProviders(process.env) as Provider[]}
         />
       </Suspense>

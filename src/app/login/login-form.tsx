@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Alert, Button, Card, Field, Input } from "@/components/ui";
 import type { Provider } from "@supabase/supabase-js";
 import { demoSignIn } from "./demo-actions";
+import { PhoneForm } from "./phone-form";
 import { ProviderIcon } from "./provider-icons";
 import { DEMO_ACCOUNTS } from "@/lib/auth/demo.mjs";
 
@@ -18,9 +19,9 @@ const PROVIDERS: { id: Provider; label: string }[] = [
   { id: "github", label: "Continue with GitHub" },
 ];
 
-export type LoginOptions = { demo: boolean; providers: Provider[] };
+export type LoginOptions = { demo: boolean; phone: boolean; providers: Provider[] };
 
-export function LoginForm({ demo, providers }: LoginOptions) {
+export function LoginForm({ demo, phone, providers }: LoginOptions) {
   const params = useSearchParams();
   const next = params.get("next") ?? "/portal";
   const isSignup = params.get("mode") === "signup";
@@ -86,7 +87,9 @@ export function LoginForm({ demo, providers }: LoginOptions) {
           ? "Check your email for a one-time sign-in link."
           : demo
             ? "Demo. Pick a sample account."
-            : "We'll email you a sign-in link. There is no password."}
+            : phone
+              ? "We'll text a six-digit PIN to your phone. There is no password."
+              : "We'll email you a sign-in link. There is no password."}
       </p>
 
       {expired && status !== "sent" ? (
@@ -109,7 +112,9 @@ export function LoginForm({ demo, providers }: LoginOptions) {
         </form>
       ) : null}
 
-      {!demo && status !== "sent" ? (
+      {!demo && phone ? <PhoneForm next={next} /> : null}
+
+      {!demo && !phone && status !== "sent" ? (
         <>
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
             {error ? <Alert>{error}</Alert> : null}
