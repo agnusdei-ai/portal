@@ -2,10 +2,8 @@
 
 import { useActionState, useState } from "react";
 
-import {
-  startVerification,
-  VERIFICATION_IDLE,
-} from "@/app/portal/verify/actions";
+import { startVerification } from "@/app/portal/verify/actions";
+import { VERIFICATION_IDLE } from "@/app/portal/verify/state";
 import { DocVHandoff } from "@/components/verification/docv-handoff";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 

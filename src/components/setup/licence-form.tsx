@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { IDLE, issueLicence } from "@/lib/setup/actions";
+import { issueLicence } from "@/lib/setup/actions";
+import { IDLE } from "@/lib/setup/state";
 import { Alert, Button } from "@/components/ui";
 
 export function LicenceForm({

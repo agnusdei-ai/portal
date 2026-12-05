@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { IDLE, startConsentCheckout } from "@/lib/setup/actions";
+import { startConsentCheckout } from "@/lib/setup/actions";
+import { IDLE } from "@/lib/setup/state";
 import { Alert, Button } from "@/components/ui";
 
 export function ConsentForm() {

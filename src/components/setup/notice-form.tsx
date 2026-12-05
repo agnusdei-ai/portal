@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { acknowledgeNotice, IDLE } from "@/lib/setup/actions";
+import { acknowledgeNotice } from "@/lib/setup/actions";
+import { IDLE } from "@/lib/setup/state";
 import { Alert, Button, Field, Input } from "@/components/ui";
 
 export function NoticeForm() {

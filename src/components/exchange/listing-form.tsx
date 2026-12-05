@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 
-import { createListing, EXCHANGE_IDLE } from "@/lib/exchange/actions";
+import { createListing } from "@/lib/exchange/actions";
+import { EXCHANGE_IDLE } from "@/lib/exchange/schema";
 import { CATEGORIES } from "@/lib/exchange/schema";
 import { CATEGORY_CLASSES, CLASS_COPY } from "@/lib/exchange/axes";
 import type { ParticipantClass } from "@/lib/types";

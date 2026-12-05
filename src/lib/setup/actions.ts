@@ -10,15 +10,7 @@ import { mintLicenceToken } from "@/lib/licence";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireVerifiedAccount } from "@/lib/verification/gate";
 
-export interface ActionState {
-  ok: boolean;
-  error?: string;
-  fieldErrors?: Record<string, string[]>;
-  /** Shown once and never retrievable again. */
-  licenceToken?: string;
-}
-
-export const IDLE: ActionState = { ok: false };
+import type { ActionState } from "./state";
 
 /** Carries the open consent record across the redirect to the processor. */
 const RECORD_COOKIE = "adx_consent_record";

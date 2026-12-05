@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { EXCHANGE_IDLE, replyToListing } from "@/lib/exchange/actions";
+import { replyToListing } from "@/lib/exchange/actions";
+import { EXCHANGE_IDLE } from "@/lib/exchange/schema";
 import { Alert, Button, Field, Textarea } from "@/components/ui";
 
 export function ReplyForm({ listingId }: { listingId: string }) {

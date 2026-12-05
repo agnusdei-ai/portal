@@ -23,8 +23,6 @@ import type { ParticipantClass } from "@/lib/types";
 /** No more than this many listings from one account in twenty-four hours. */
 const DAILY_LISTING_LIMIT = 10;
 
-export { EXCHANGE_IDLE };
-
 /**
  * A crypto refusal is recorded as well as returned (spec art_ztdch8TP,
  * "Layer 1"): the submission was blocked, and the event is how the block
