@@ -78,6 +78,8 @@ test(
     });
 
     await t.test("replying without an accepted waiver is refused", () => {
+      // The listing was withdrawn above; a closed listing refuses first (0013).
+      psql(`update public.listings set state = 'active' where id = '${LISTING}';`);
       assert.match(
         failure(USER_C, `insert into public.listing_replies (listing_id, from_account, body) values ('${LISTING}','${ACC_C}','Is this still available?');`) ?? "",
         /waiver has not been accepted/,

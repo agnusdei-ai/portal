@@ -37,7 +37,8 @@ export async function resolveReport(formData: FormData): Promise<void> {
     await admin
       .from("listing_reports")
       .update({ resolved_at: now, resolved_by: moderator, resolution: "dismissed" })
-      .eq("id", reportId);
+      .eq("id", reportId)
+      .is("resolved_at", null);
   }
 
   revalidatePath("/portal/moderation");
