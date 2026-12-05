@@ -37,6 +37,17 @@ export default async function SettingsPage() {
         </>
       ) : null}
 
+      <h2 className="mt-10 text-lg font-medium">Your data</h2>
+      <p className="mt-1 max-w-xl text-sm text-ink-soft">
+        Download what we hold about you: your account, listings, replies you sent, bookmarks and
+        consent records.
+      </p>
+      <p className="mt-3 text-sm">
+        <a href="/portal/settings/export" className="text-link underline">
+          Download my data (JSON)
+        </a>
+      </p>
+
       <h2 className="mt-10 text-lg font-medium">Extra sign-in security</h2>
       <p className="mt-1 max-w-xl text-sm text-ink-soft">
         Use an authenticator app for an extra check when you sign in.

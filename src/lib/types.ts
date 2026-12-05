@@ -142,6 +142,14 @@ export type ListingReport = {
   reported_by: string | null;
   reason: string;
   resolved_at: string | null;
+  resolved_by: string | null;
+  resolution: "dismissed" | "listing_removed" | null;
+  created_at: string;
+};
+
+export type MemberBlock = {
+  blocker_account: string;
+  blocked_account: string;
   created_at: string;
 };
 
@@ -288,6 +296,7 @@ export interface Database {
         ListingReport,
         [FK<"listing_id", "listings">, FK<"reported_by", "accounts">]
       >;
+      member_blocks: Table<MemberBlock>;
       bookmarks: Table<Bookmark, [FK<"account_id", "accounts">]>;
       permitted_axes: Table<PermittedAxis>;
       account_participants: Table<AccountParticipant, [FK<"account_id", "accounts">]>;
@@ -304,7 +313,9 @@ export interface Database {
       listings_v: { Row: ListingView; Relationships: [] };
       listing_replies_v: { Row: ListingReplyView; Relationships: [] };
     };
-    Functions: { [_ in never]: never };
+    Functions: {
+      block_reply_sender: { Args: { target_reply: string }; Returns: undefined };
+    };
     Enums: {
       seat_state: SeatState;
       portal_role: PortalRole;

@@ -10,6 +10,7 @@ import {
 } from "@/lib/inbox/conversations";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/lib/exchange/schema";
+import { blockSender } from "./actions";
 import { ReplyForm } from "@/components/exchange/reply-form";
 import { UnreadBadge } from "@/components/inbox/unread-badge";
 import { ButtonLink, Card } from "@/components/ui";
@@ -75,8 +76,18 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
                 }`}
               >
                 <p className="whitespace-pre-wrap text-sm text-ink">{reply.body}</p>
-                <p className="mt-1 text-xs text-ink-faint">
-                  {mine ? "You" : "Other participant"} · {formatStamp(reply.created_at)}
+                <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-ink-faint">
+                  <span>
+                    {mine ? "You" : "Other participant"} · {formatStamp(reply.created_at)}
+                  </span>
+                  {!mine && conversation.role !== "sender" ? (
+                    <form action={blockSender}>
+                      <input type="hidden" name="reply_id" value={reply.id} />
+                      <button type="submit" className="underline hover:text-ink">
+                        Block this person
+                      </button>
+                    </form>
+                  ) : null}
                 </p>
               </li>
             );
