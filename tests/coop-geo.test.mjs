@@ -159,6 +159,13 @@ test("a city name shared by several states asks which one instead of guessing", 
   assert.equal(resolveArea("St Louis, MO").city, "Saint Louis");
 });
 
+test("US territories resolve too", () => {
+  assert.equal(resolveArea("00601")?.label, "Adjuntas, PR");
+  assert.equal(resolveArea("00820")?.state, "VI");
+  assert.equal(resolveArea("96910")?.state, "GU");
+  assert.equal(resolveArea("Pago Pago, AS")?.label, "Pago Pago, AS");
+});
+
 test("an unknown ZIP or city resolves to nothing rather than a guessed location", () => {
   assert.equal(resolveArea("00000"), null);
   assert.equal(resolveArea("Atlantis"), null);
