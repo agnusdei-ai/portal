@@ -153,3 +153,33 @@ values
    'TX', 'Austin', '00000000-0000-4000-8000-0000000000b3', 'coop', now() - interval '1 day');
 
 commit;
+
+-- ---------------------------------------------------------------------------
+-- Demo standing for the three synthetic accounts: a verified attestation, an
+-- active seat, and a director role for the co-op account. The attestation is
+-- marked synthetic ("demo-synthetic-*"): no vendor check took place. There is
+-- deliberately NO consent record, because none was given.
+-- ---------------------------------------------------------------------------
+insert into public.verification_attestations
+  (account_id, method, document_type, vendor_evaluation_id, state, verified_at)
+select b, 'socure_id_plus_docv', 'demo', 'demo-synthetic-' || right(b::text, 2), 'verified', now()
+from unnest(array[
+  '00000000-0000-4000-8000-0000000000b1',
+  '00000000-0000-4000-8000-0000000000b2',
+  '00000000-0000-4000-8000-0000000000b3'
+]::uuid[]) as b
+on conflict (account_id) do update set state = 'verified', verified_at = coalesce(public.verification_attestations.verified_at, now());
+
+insert into public.seats (account_id)
+select b
+from unnest(array[
+  '00000000-0000-4000-8000-0000000000b1',
+  '00000000-0000-4000-8000-0000000000b2',
+  '00000000-0000-4000-8000-0000000000b3'
+]::uuid[]) as b
+where not exists (select 1 from public.seats s where s.account_id = b);
+
+insert into public.user_roles (user_id, role, coop_listing_id)
+select '00000000-0000-4000-8000-0000000000a3', 'coop_director', id
+from public.coop_listings where slug = 'hill-country-scholars'
+on conflict do nothing;
