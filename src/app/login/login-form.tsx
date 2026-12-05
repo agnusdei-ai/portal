@@ -31,7 +31,7 @@ export function LoginForm({ demo, providers }: LoginOptions) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(
     callbackError && demo
-      ? "Demo sign-in did not work. Try again."
+      ? "Sign-in failed. Try again."
       : callbackError ? "That sign-in link has expired or was already used. Start again." : null,
   );
 
@@ -84,7 +84,9 @@ export function LoginForm({ demo, providers }: LoginOptions) {
       <p className="mt-2 text-sm text-ink-soft">
         {status === "sent"
           ? "Check your email for a sign-in link."
-          : "We'll email you a link — no password to remember."}
+          : demo
+            ? "Demo. Pick a sample account."
+            : "We'll email you a link — no password to remember."}
       </p>
 
       {expired && status !== "sent" ? (
@@ -97,20 +99,14 @@ export function LoginForm({ demo, providers }: LoginOptions) {
       ) : null}
 
       {demo ? (
-        <div className="mt-6 space-y-3">
-          <Alert>
-            This is a public demo. Sign in as a synthetic account; no email,
-            password or real identity is involved.
-          </Alert>
+        <form action={demoSignIn} className="mt-6 space-y-2">
           {error ? <Alert>{error}</Alert> : null}
-          <form action={demoSignIn} className="space-y-2">
-            {DEMO_ACCOUNTS.map((a) => (
-              <Button key={a.key} type="submit" name="account" value={a.key} className="w-full">
-                Demo sign-in: {a.label}
-              </Button>
-            ))}
-          </form>
-        </div>
+          {DEMO_ACCOUNTS.map((a) => (
+            <Button key={a.key} type="submit" name="account" value={a.key} variant="secondary" className="w-full">
+              {a.label}
+            </Button>
+          ))}
+        </form>
       ) : null}
 
       {!demo && status !== "sent" ? (

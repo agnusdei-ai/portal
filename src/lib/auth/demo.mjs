@@ -6,9 +6,9 @@
 // seat). It can never name any other account.
 
 export const DEMO_ACCOUNTS = [
-  { key: "parent", label: "A parent", email: "demo-parent@example.invalid" },
-  { key: "teacher", label: "A teacher", email: "demo-teacher@example.invalid" },
-  { key: "coop", label: "A co-op director", email: "demo-coop@example.invalid" },
+  { key: "parent", label: "Parent", email: "demo-parent@example.invalid" },
+  { key: "teacher", label: "Teacher", email: "demo-teacher@example.invalid" },
+  { key: "coop", label: "Co-op director", email: "demo-coop@example.invalid" },
 ];
 
 export const PROVIDER_IDS = ["google", "azure", "github"];
