@@ -104,7 +104,14 @@ export default async function PortalPage() {
   // The child account names live in the consent schema, which no client can
   // reach. Read here, server-side, having already established that this user
   // owns this account.
-  const names = await seatNamesForAccount(account.id);
+  // A display name only: if the consent store is unreachable the portal still
+  // loads, with seats unnamed, and the failure is logged rather than hidden.
+  let names = new Map<string, string>();
+  try {
+    names = await seatNamesForAccount(account.id);
+  } catch (e) {
+    console.error("portal: seat names unavailable:", e instanceof Error ? e.message : e);
+  }
 
   const conversations = new Set((replyStamps ?? []).map((r) => r.listing_id)).size;
   const latestReplyAt = replyStamps?.[0]?.created_at ?? null;
