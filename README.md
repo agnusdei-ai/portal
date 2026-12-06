@@ -206,10 +206,21 @@ npm run dev
 ```
 
 ```bash
+npm run lint
 npm run typecheck
 npm test          # schema invariants, axes, and listing-content rules
 npm run build
+npm run secret-scan
 ```
+
+CI uses Node.js 22 and runs PostgreSQL-backed tests with `TEST_DATABASE_URL`.
+TypeScript 6 is used because the current Next.js ESLint integration does not
+support TypeScript 7.
+The production dependency audit blocks high and critical findings; the
+all-dependency audit validates `.github/audit-allowlist.json` and warns about
+recorded, unlisted, or stale advisories. Audit command and report errors fail
+the job. Record exceptions only for irreconcilable constraints, not available
+fixes.
 
 Stripe webhooks locally: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
 The webhook is excluded from the middleware matcher because it is authenticated
