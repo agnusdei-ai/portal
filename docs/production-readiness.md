@@ -81,6 +81,17 @@ How to read it: items are ordered by dependency. **Done** needs the stated evide
 - [ ] **R80 Copy review.** Every screen has loading, error, success and empty states; no claim of encryption, audit, compliance or launch date without evidence.
 - [ ] **R81 Docs aligned.** README, CHANGELOG (stale 2026-09-30 launch target), SECURITY.md and help guides match the release.
 
+## 10. Findings from the synthetic scenario runs (open)
+
+Five rounds of synthetic personas on local databases (migrations 0013-0018 fixed what they found). Still open:
+
+- [ ] **R90 Waiver text held server-side.** The waiver version and hash are asserted by the signed-in client; the database checks shape and sets the acceptance time, but cannot tell a forged version from a real one.
+- [ ] **R91 Flood and reporting limits.** Replies are capped per sender (60 an hour) but not per recipient, so many accounts can still message one author. A report on a withdrawn or expired listing is refused, so a scammer can withdraw to avoid being reported.
+- [ ] **R92 Retention of removed and reported listings.** Purge keeps them forever, and any report, even a dismissed one, pins a listing. Needs a legal decision (see R51).
+- [ ] **R93 Moderation reads on the hosted project.** The moderation page reads reports with the service role; confirm against the hosted grants, not only the local harness.
+- [ ] **R94 Role settings.** A client role can run `ALTER ROLE ... SET search_path` if it ever gets raw SQL. Hosted clients do not; keep it that way, and keep `set search_path` on every SECURITY DEFINER function.
+- [ ] **R95 Browser pass.** Inbox threads, reply form, moderation page and sign-in have been tested through the database and unit tests, not clicked through signed in.
+
 ## Suggested order
 
 1. R01–R06 (clean, separate, secure base).

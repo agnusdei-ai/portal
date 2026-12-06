@@ -110,15 +110,23 @@ test("round-3 fixes: concurrency, clocks, receiving side, block from any row", {
   });
 
   await t.test("whitespace-only titles of any kind are refused", () => {
-    assert.match(failure(U_A, `insert into public.listings (category, title, body, state_code, region, posted_by_account, posted_as) values ('materials', E'\\t\\n ', 'A body with enough text.', 'TX', 'Austin', '${A}', 'parent');`) ?? "", /title_not_blank/);
+    assert.match(failure(U_A, `insert into public.listings (category, title, body, state_code, region, posted_by_account, posted_as) values ('materials', E'\\t\\n ', 'A body with enough text.', 'TX', 'Austin', '${A}', 'parent');`) ?? "", /title_(not_blank|visible)/);
   });
 });
 
 test("invisible-only text is blank, whatever the character", { skip: ready() ? false : "no local postgres; set TEST_DATABASE_URL" }, async () => {
-  for (const ch of ["\u00A0", "\u200B", "\uFEFF", "\u2800", "\u180E", "\u0085"]) {
+  for (const ch of ["\u00A0", "\u200B", "\uFEFF", "\u2800", "\u180E", "\u0085", "\u00AD", "\u3164", "\uFFA0", "\uFE00", "\u061C"]) {
     const sql = `insert into public.listings (category, title, body, state_code, region, posted_by_account, posted_as) values ('materials', ${JSON.stringify(ch.repeat(3)).replace(/"/g, "'")}, 'A body with enough text.', 'TX', 'Austin', '${A}', 'parent');`;
-    assert.match(failure(U_A, sql) ?? "", /title_not_blank/, JSON.stringify(ch));
+    assert.match(failure(U_A, sql) ?? "", /title_(not_blank|visible)/, JSON.stringify(ch));
   }
   psql(`delete from public.listing_replies;`);
-  assert.match(failure(U_B, reply(L, B, "\u00A0\u00A0\u00A0\u00A0\u00A0")) ?? "", /body_not_blank/);
+  assert.match(failure(U_B, reply(L, B, "\u00A0\u00A0\u00A0\u00A0\u00A0")) ?? "", /body_(not_blank|visible)/);
+});
+
+test("padding with invisible characters does not reach a minimum length", { skip: ready() ? false : "no local postgres; set TEST_DATABASE_URL" }, async () => {
+  const ins = (title, body) => `insert into public.listings (category, title, body, state_code, region, posted_by_account, posted_as) values ('materials', '${title}', '${body}', 'TX', 'Austin', '${A}', 'parent');`;
+  assert.match(failure(U_A, ins("a\u200B\u200B", "A body with enough text.")) ?? "", /title_visible/);
+  assert.match(failure(U_A, ins("A title", "a\u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B\u200B")) ?? "", /body_visible/);
+  assert.equal(failure(U_A, ins("A title \u200B ok", "A body with enough text.")), null);
+  assert.equal(failure(U_A, ins("日本語の本", "これは十分な長さの本文です。")), null);
 });
