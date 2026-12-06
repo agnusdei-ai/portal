@@ -34,7 +34,7 @@ test("round-2 fixes hold", { skip: ready() ? false : "no local postgres; set TES
 
   await t.test("a forged waiver insert or re-accept is not stored as sent", () => {
     assert.match(failure(U_B, `insert into public.communication_waivers (account_id, version, sha256, accepted_at) values ('${B}','v1','\\x00','1999-01-01');`) ?? "", /not a waiver acceptance/);
-    assert.equal(failure(U_B, `insert into public.communication_waivers (account_id, version, sha256, accepted_at) values ('${B}','v1','${SHA}','1999-01-01');`), null);
+    assert.equal(failure(U_B, `insert into public.communication_waivers (account_id, version, sha256, accepted_at) values ('${B}','2026-10-09.1',decode('d78753e725bf3e6e482dece488b3235088b68cb6ed9473c5eda74d041cc4254b','hex'),'1999-01-01');`), null);
     assert.equal(psql(`select accepted_at > now() - interval '1 day' from public.communication_waivers where account_id='${B}';`).trim(), "t");
     assert.equal(failure(U_B, `update public.communication_waivers set withdrawn_at=now() where account_id='${B}';`), null);
     assert.match(failure(U_B, `update public.communication_waivers set withdrawn_at=null, sha256='\\xdead' where account_id='${B}';`) ?? "", /not a waiver acceptance/);
