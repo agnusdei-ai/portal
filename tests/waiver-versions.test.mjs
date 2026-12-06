@@ -45,6 +45,13 @@ test("only a published waiver can be accepted", { skip: ready() ? false : "no lo
     assert.equal(failure(U, `update public.communication_waivers set withdrawn_at=null, version='${code.version}', sha256=decode('${code.sha256}','hex') where account_id='${B}';`), null);
   });
 
+  await t.test("anon cannot call the registry check", () => {
+    assert.match(
+      failure(U, `set role anon; select public.waiver_version_published('${code.version}', decode('${code.sha256}','hex'));`) ?? "",
+      /permission denied for function/,
+    );
+  });
+
   await t.test("clients cannot read or write the version list", () => {
     assert.match(failure(U, "select * from public.waiver_versions;") ?? "", /permission denied/);
     assert.match(failure(U, `insert into public.waiver_versions (version, sha256) values ('x', decode('${"ab".repeat(32)}','hex'));`) ?? "", /permission denied/);

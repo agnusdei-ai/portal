@@ -22,7 +22,7 @@ create function public.waiver_version_published(v text, h bytea)
 returns boolean language sql security definer stable set search_path = public as $$
   select exists (select 1 from public.waiver_versions where version = v and sha256 = h);
 $$;
-revoke execute on function public.waiver_version_published(text, bytea) from public;
+revoke execute on function public.waiver_version_published(text, bytea) from public, anon;
 grant execute on function public.waiver_version_published(text, bytea) to authenticated;
 
 create or replace function public.limit_waiver_insert()
