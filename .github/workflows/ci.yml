@@ -39,9 +39,9 @@ jobs:
         with:
           # npm test runs `tsx --test tests/*.test.mjs`: the tests import the
           # TypeScript sources directly (fixture-driven logic tests), which no
-          # Node version resolves without a loader. Any recent Node works; 22
-          # is what the suite is run against.
-          node-version: 22
+          # Node version resolves without a loader. The version comes from
+          # package.json engines (26.x) so CI matches production.
+          node-version-file: package.json
           cache: npm
 
       - name: Install dependencies
@@ -76,7 +76,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version-file: package.json
           cache: npm
 
       - name: Install dependencies

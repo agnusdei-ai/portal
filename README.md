@@ -213,7 +213,7 @@ npm run build
 npm run secret-scan
 ```
 
-CI uses Node.js 22 and runs PostgreSQL-backed tests with `TEST_DATABASE_URL`.
+CI uses the Node.js version pinned in `package.json` (26.x) and runs PostgreSQL-backed tests with `TEST_DATABASE_URL`.
 TypeScript 6 is used because the current Next.js ESLint integration does not
 support TypeScript 7.
 The production dependency audit blocks high and critical findings; the
