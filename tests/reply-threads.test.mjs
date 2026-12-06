@@ -106,7 +106,7 @@ test("round-3 fixes: concurrency, clocks, receiving side, block from any row", {
     psql(`delete from public.member_blocks;`);
     psql(`insert into public.listing_replies (listing_id, from_account, body, thread_id, thread_account) select '${L}','${B}','x', gen_random_uuid(), '${B}' from generate_series(1,60);`);
     assert.match(failure(U_B, reply(L, B, "one more")) ?? "", /too quickly/);
-    assert.match(failure(U_A, "select public.reply_gate('" + B + "');") ?? "", /as yourself/);
+    assert.match(failure(U_A, `select public.reply_gate('${B}', '${L}', null);`) ?? "", /as yourself/);
   });
 
   await t.test("whitespace-only titles of any kind are refused", () => {
