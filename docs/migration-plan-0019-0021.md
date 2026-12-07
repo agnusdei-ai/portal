@@ -1,6 +1,6 @@
 # Migration and deployment plan: 0019, 0020, 0021 (prepared, not executed)
 
-**0021 applied to hosted 2026-12-07** as migration `20261207003710_service_role_grants` (0019 and 0020 are not applied).
+**0021 applied to hosted 2026-12-07** as migration `20261207003710_service_role_grants` and **0019 applied 2026-12-07** as `waiver_versions`; **0020 is not applied** (paused: its cap value and window are undecided).
 
 Hosted state before that (checked 2026-12-06): migrations through 0018; production deploy `dpl_G5K8ADSFcYdothW1rVn4cmcC5AHX` (`main` at `7c443b7`); 3 accounts, 8 listings, 0 replies, 0 reports; 3 demo waivers (`DEMO-SYNTHETIC`).
 
