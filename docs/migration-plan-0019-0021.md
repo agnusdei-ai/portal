@@ -1,6 +1,8 @@
 # Migration and deployment plan: 0019, 0020, 0021 (prepared, not executed)
 
-Current hosted state (checked 2026-12-06): migrations through 0018; production deploy `dpl_G5K8ADSFcYdothW1rVn4cmcC5AHX` (`main` at `7c443b7`); 3 accounts, 8 listings, 0 replies, 0 reports; 3 demo waivers (`DEMO-SYNTHETIC`).
+**0021 applied to hosted 2026-12-07** as migration `20261207003710_service_role_grants` (0019 and 0020 are not applied).
+
+Hosted state before that (checked 2026-12-06): migrations through 0018; production deploy `dpl_G5K8ADSFcYdothW1rVn4cmcC5AHX` (`main` at `7c443b7`); 3 accounts, 8 listings, 0 replies, 0 reports; 3 demo waivers (`DEMO-SYNTHETIC`).
 
 ## What each does
 | Migration | Effect | Needs from you |
