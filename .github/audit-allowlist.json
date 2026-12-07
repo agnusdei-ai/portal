@@ -2,11 +2,18 @@
   "_comment": "Document genuinely irreconcilable npm findings by advisory ID, with package, fix_version, reason, and added date. The all-dependency audit validates entries and warns about recorded, unlisted, and stale findings. Production high/critical findings block independently of this file.",
   "npm": [
     {
-      "id": "GHSA-vfj7-8cjw-p6xm",
-      "package": "braces",
-      "fix_version": null,
-      "reason": "There is no version of braces that fixes this: the advisory covers every published release (3.0.3 is the latest and is still in range, which is why npm reports the vulnerable range as *), so npm's own suggested remedy is not a braces upgrade at all — it is a semver-major DOWNGRADE of eslint-config-next from 15.x to 14.2.35, which would drop the Next 15 lint rules this Next 15 app depends on while fixing nothing (the advisory has no fixed version for any package in the chain). The path braces takes into this repository is dev/lint-time only: eslint-config-next -> @next/eslint-plugin-next -> fast-glob -> micromatch -> braces, exercised when ESLint expands the file globs in this repo's own lint configuration during development and CI. It ships in no page bundle and no server runtime, so no visitor, parent, or child can reach it through the deployed app; an attacker would need repository write access to supply a malicious glob pattern, at which point the brace expander is not the problem. The four sibling findings npm reports alongside it (micromatch, fast-glob, @next/eslint-plugin-next, eslint-config-next) are not separate advisories — they are the packages that depend on this one. Revisit when braces publishes a fixed release (a one-line lockfile change) or when eslint-config-next drops the fast-glob chain.",
-      "added": "2026-10-10"
+      "id": "GHSA-g3hv-75wg-m249",
+      "package": "minimatch",
+      "fix_version": "11.0.8",
+      "reason": "Dev/lint chain only (eslint -> minimatch 10.2.6; npm audit --omit=dev is clean). ESLint 10.14 depends on minimatch ^10, so the fix is a semver-major bump npm cannot apply under ESLint's own range; every other copy was already moved to 11.0.10 by npm audit fix. Only repository write access can feed it a crafted glob. Review by 2027-01-31, or as soon as ESLint ships with minimatch >=11.0.8, and delete this entry then.",
+      "added": "2026-12-07"
+    },
+    {
+      "id": "GHSA-c859-jr93-m5j4",
+      "package": "minimatch",
+      "fix_version": "11.0.8",
+      "reason": "Same single remaining minimatch 10.2.6 under eslint as GHSA-g3hv-75wg-m249; same exposure (dev/lint chain, not shipped) and same exit. Review by 2027-01-31.",
+      "added": "2026-12-07"
     }
   ]
 }
