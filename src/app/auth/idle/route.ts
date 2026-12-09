@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) return new NextResponse("Could not sign out. Please try again.", { status: 503 });
 
   const login = request.nextUrl.clone();
   login.pathname = "/login";
