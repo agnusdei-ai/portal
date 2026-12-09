@@ -18,6 +18,28 @@ in the Portal. See [messaging guidance](src/app/portal/messaging/page.tsx),
 production deployment claim. The earlier September 30, 2026 target is historical,
 not a current launch commitment. See [CHANGELOG.md](CHANGELOG.md).
 
+### Google sign-in: staging operator checklist
+
+- Obtain approval before changing hosted settings or testing with synthetic accounts.
+  Use an isolated Supabase project and a stable HTTPS staging hostname.
+- In the Google OAuth web client, authorize the staging Portal origin and the
+  Supabase Auth callback `https://<project-ref>.supabase.co/auth/v1/callback`.
+- Configure Supabase's Site URL as the staging Portal origin and allow
+  `https://<staging-host>/auth/callback` in its redirect URLs. Configure the
+  Google provider with its client ID and client secret in Supabase, not in Portal.
+- Set Portal's `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The existing server-only
+  `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` are required for other Portal
+  operations; do not expose or commit them.
+- Verify Google and email sign-in, cancellation, refresh, sign-out, and the
+  existing admission gates with synthetic accounts. Review Supabase identity
+  linking settings and verify that each intended login resolves to the same
+  Supabase user ID. Portal does not merge accounts by email; a separate user ID
+  does not inherit an existing membership. Resolve collisions through a
+  separately approved, authenticated process rather than trusting email claims.
+
+These settings and live Google sign-in are not verified by local mocks.
+
 **Membership:** only genuinely identity-verified humans may be members. Bots,
 AI agents, robots, synthetic personalities, and synthetic representatives of a
 real human are not members and cannot take part as one. Anonymous browsing

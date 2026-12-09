@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
+import { safeNext } from "@/lib/auth/callback";
 import { Alert, Button, Card, Field, Input } from "@/components/ui";
 import type { Provider } from "@supabase/supabase-js";
 
@@ -17,7 +18,7 @@ const PROVIDERS: { id: Provider; label: string }[] = [
 
 function LoginForm() {
   const params = useSearchParams();
-  const next = params.get("next") ?? "/portal";
+  const next = safeNext(params.get("next"));
   const isSignup = params.get("mode") === "signup";
   const expired = params.get("expired") === "1";
   const callbackError = params.get("error");
@@ -25,7 +26,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(
-    callbackError ? "That sign-in link has expired or was already used. Start again." : null,
+    callbackError ? "Sign-in was canceled or could not be completed. Please try again." : null,
   );
 
   async function onSubmit(e: React.FormEvent) {

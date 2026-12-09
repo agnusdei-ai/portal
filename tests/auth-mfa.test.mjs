@@ -120,13 +120,17 @@ test("safeNext honors only in-app paths", () => {
   assert.equal(routing.safeNext(""), "/portal");
   assert.equal(routing.safeNext("https://evil.example"), "/portal");
   assert.equal(routing.safeNext("//evil.example"), "/portal");
+  assert.equal(routing.safeNext("/\\evil.example"), "/portal");
+  assert.equal(routing.safeNext("/\nevil.example"), "/portal");
+  assert.equal(routing.safeNext("/%5cevil.example"), "/portal");
+  assert.equal(routing.safeNext("/portal?tab=seats"), "/portal?tab=seats");
   assert.equal(routing.safeNext("javascript:alert(1)"), "/portal");
 });
 
 test("callback routing sends the outcomes where they belong", () => {
   assert.equal(
     routing.callbackTarget({ sessionEstablished: false, challengeRequired: false, next: "/portal" }),
-    "/login?error=link_expired",
+    "/login?error=sign_in&next=%2Fportal",
   );
   assert.equal(
     routing.callbackTarget({ sessionEstablished: true, challengeRequired: true, next: "/exchange/new" }),

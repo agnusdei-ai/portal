@@ -178,21 +178,26 @@ export async function middleware(request: NextRequest) {
   if (needsAuth && !user) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
-    login.searchParams.set("next", pathname);
-    return NextResponse.redirect(login);
+    login.search = "";
+    login.searchParams.set("next", pathname + request.nextUrl.search);
+    const redirect = NextResponse.redirect(login);
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
   }
 
   if (user) {
     const seen = Number(request.cookies.get(ACTIVITY_COOKIE)?.value ?? 0);
 
-    if (seen && Date.now() - seen > IDLE_LIMIT_MS) {
+    if (pathname !== "/auth/idle" && seen && Date.now() - seen > IDLE_LIMIT_MS) {
       // Signing out happens in a route handler rather than here, because the
       // session has to be terminated on the server and not merely navigated
       // away from.
       const idle = request.nextUrl.clone();
       idle.pathname = "/auth/idle";
       idle.search = "";
-      return NextResponse.redirect(idle);
+      const redirect = NextResponse.redirect(idle);
+      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+      return redirect;
     }
 
     // AAL2 for participation writes (spec art_ztdch8TP, "Exchange
@@ -206,16 +211,20 @@ export async function middleware(request: NextRequest) {
         mfa.pathname = "/auth/mfa";
         mfa.search = "";
         mfa.searchParams.set("next", pathname);
-        return NextResponse.redirect(mfa);
+        const redirect = NextResponse.redirect(mfa);
+        for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+        return redirect;
       }
     }
 
-    response.cookies.set(ACTIVITY_COOKIE, String(Date.now()), {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-    });
+    if (pathname !== "/auth/idle") {
+      response.cookies.set(ACTIVITY_COOKIE, String(Date.now()), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+      });
+    }
   } else {
     response.cookies.delete(ACTIVITY_COOKIE);
   }
