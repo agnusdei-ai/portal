@@ -1,37 +1,39 @@
-# Release catalog (Bede and Locuto)
+# Release catalog for Bede and Locuto
 
-**Status:** implemented as an inert catalog. It lists nothing for download until a publication approval is recorded. Source: `src/lib/releases/catalog.ts`; member page: `/portal/releases`. Merging this does not authorize any download or production publication.
+The catalog lists nothing for download until a publication approval is recorded. The data is in `src/lib/releases/catalog.ts` and members see it at `/portal/releases`. Merging this code does not authorize any download or any production release.
 
-## What co-release means here
+## What a shared release means
 
-One catalog, one versioned compatibility record, one publication approval. It does **not** mean a combined installer, a shared runtime, a shared identity, or a merged trust domain. Each product keeps its own packaging, signing, and evidence; Portal only lists what they have already produced.
+Bede and Locuto share one catalog, one compatibility record, and one publication approval. They do not share an installer, a runtime, an identity, or a trust domain. Each product keeps its own packaging, signing, and evidence. The Portal only lists what the products have already produced.
 
-## Approval binds to the whole release set
+## How approval works
 
-Approval names `releaseSetDigest(catalog)`: a SHA-256 over every field except `approval` (catalog schema version, each product's release identity and source revision, every platform and its guidance, every artifact's URL, digest, channel, signing-identity reference and evidence reference, and the compatibility record). Prepare the complete release set first; approve last. Any change to those fields invalidates the approval and needs a newly reviewed set. Changing approval metadata alone cannot authorize different artifacts. Approval must also carry the owner's authorization reference for each product that has a release identity. `tests/release-catalog.test.mjs` mutates each field while keeping the version string and requires publication to fail. This is an existing digest primitive, not new cryptography.
+An approval names `releaseSetDigest(catalog)`, a SHA-256 over every field except `approval`. That covers the catalog version, each product's release identity and source revision, every platform and its guidance, each artifact's URL, digest, channel, signing reference, and evidence reference, and the compatibility record.
 
-## Publication rule
+Prepare the whole release set first and approve it last. If any of those fields changes, the approval stops matching and the new set needs a fresh review. Editing the approval record alone cannot approve different files. An approval also needs the owner's authorization reference for each product that has a release. `tests/release-catalog.test.mjs` changes each field while the version number stays the same and checks that publication fails. The digest is an ordinary SHA-256, so this adds no new cryptography.
 
-An artifact may be listed only when all of these hold:
+## When an artifact may be listed
 
-1. Approval matches the release-set digest and carries the owner authorization references.
-2. Each artifact digest equals the one in the product's own release evidence, and the file was signed by that product's own process.
-3. Every gate applicable to each included product, platform, artifact, and release channel is recorded as met in that product's own repository, not here. A deferred platform stays unavailable and exposes no link; deferring does not waive its gates.
+All three must be true:
 
-Items 2 and 3 are the named evidence reviewers' responsibility; the test cannot check them.
+1. The approval matches the release-set digest and includes the owner authorization references.
+2. The artifact's digest matches the product's own release evidence, and the product's own process signed the file.
+3. Every gate that applies to the product, platform, artifact, and release channel is recorded as met in that product's repository. The Portal does not copy gate status. A platform that is deferred stays unavailable and shows no link, and deferring it does not waive its gates.
 
-## Connector claims
+The named evidence reviewers check items 2 and 3. The tests cannot.
 
-The catalog may list independently usable products with the Bede-Locuto connector off and stated as unavailable for real use. A specific interoperability claim needs pinned cross-product evidence in `compatibility.link.interoperabilityEvidenceRef`, which is null today. Enabling the connector for real use is a separate, held decision.
+## The Bede and Locuto link
+
+The catalog can list both products as independently usable while the connector between them is off and described as unavailable for real use. A claim that the two work together needs pinned interoperability evidence in `compatibility.link.interoperabilityEvidenceRef`, which is empty today. Turning the connector on for real use is a separate decision that is still on hold.
 
 ## Access and licensing
 
-The catalog lists installers only. Access to an installer does not grant, deny, or establish a product license or messaging entitlement, and does not create a Portal-to-Locuto identity link or an installation record. Hosting and access policy (public or member-gated) await owner approval.
+The catalog lists installers only. Having an installer does not grant, deny, or prove a product license or a messaging entitlement. It creates no link between a Portal account and a Locuto identity, and it records no installation. Whether installers are public or member-only is for the owner to decide.
 
-## Withdrawal
+## Withdrawing a release
 
-Clearing `approval` or removing a link withdraws the current set; restoring a withdrawn set requires approval again. Today the catalog is source code and the page is prerendered, so a withdrawal reaches members only after a deploy. A runbook step must demonstrate the withdrawn page being served before this gate is called complete.
+Clearing `approval` or removing a link withdraws the current release set. Putting a withdrawn set back needs a new approval. The catalog is source code and the page is prerendered, so a withdrawal reaches members only after a deploy. Before this gate counts as done, a runbook step must show the withdrawn page being served.
 
 ## Out of scope
 
-Contact handoff, messaging-channel ownership checks, any provisioning API, installation or download tracking, and new cryptography. The catalog has no form, stored choice, or account link. `docs/messaging-channels.md` still governs those future items.
+Contact handoff, checks that a member controls a messaging channel, a provisioning API, install or download tracking, and new cryptography. The catalog has no form, no stored choice, and no account link. `docs/messaging-channels.md` still covers those future items.

@@ -1,13 +1,13 @@
 /**
- * The one release catalog for the coordinated Bede and Locuto release, with its
- * one compatibility record and its one publication approval. Docs:
- * docs/release-catalog.md. Nothing here installs, tracks, or links accounts;
- * each product keeps its own installer, identity, runtime, and signing.
+ * The release catalog for the shared Bede and Locuto release: one catalog, one
+ * compatibility record, one publication approval. See docs/release-catalog.md.
+ * The catalog installs nothing, tracks nothing, and links no accounts. Each
+ * product keeps its own installer, identity, runtime, and signing.
  *
- * Publication rule: approval binds to a SHA-256 digest of the whole release
- * set (everything except `approval`), so changing any URL, digest, platform,
- * channel, revision, or compatibility field invalidates it. Approval is the
- * last step. tests/release-catalog.test.mjs holds that line.
+ * An approval names a SHA-256 digest of the whole release set (every field
+ * except `approval`). Changing a URL, digest, platform, channel, revision, or
+ * compatibility field voids the approval, so approval is always the last step.
+ * tests/release-catalog.test.mjs checks this.
  */
 import { createHash } from "node:crypto";
 
@@ -16,17 +16,17 @@ export type Artifact = {
   url: string;
   /** Lowercase hex SHA-256 of `file`, as recorded in the product's own release evidence. */
   sha256: string;
-  /** Which release channel this file belongs to, for example "play" or "independent-build". */
+  /** The release channel this file ships in, such as "play" or "independent-build". */
   channel: string;
-  /** Names the product's own signing identity; never key material. */
+  /** Names the product's own signing identity. Never holds key material. */
   signingIdentityRef: string;
-  /** Path of the product's own evidence bundle entry for this file. */
+  /** Where the product's own evidence bundle records this file. */
   evidenceRef: string;
 };
 
 export type PlatformEntry = {
   os: string;
-  /** What a member does on this platform, from the product's own packaging record. */
+  /** What a member should do on this platform, taken from the product's own packaging record. */
   guidance: string;
   artifacts: Artifact[];
 };
@@ -35,7 +35,7 @@ export type ProductEntry = {
   id: "bede" | "locuto";
   name: string;
   summary: string;
-  /** The product's own release identity and source commit; null until one is cut. */
+  /** The product's release identity and source commit. Null until it cuts one. */
   release: null | { id: string; sourceRevision: string };
   platforms: PlatformEntry[];
 };
@@ -43,9 +43,9 @@ export type ProductEntry = {
 export const RELEASE_CATALOG = {
   catalogVersion: "0.1.0",
   /**
-   * The single publication approval, recorded last. Null until the release
-   * approver named in the approved delegation amendment records it. It is not
-   * part of the release-set digest, so it cannot authorize different artifacts.
+   * The one publication approval, recorded last. It stays null until the named
+   * release approver records it. It is left out of the release-set digest, so
+   * editing it cannot approve different artifacts.
    */
   approval: null as null | {
     ref: string;
@@ -57,9 +57,8 @@ export const RELEASE_CATALOG = {
     ownerAuthorizationRefs: Record<string, string>;
   },
   /**
-   * Versioned compatibility record. Pins are the repository commits whose
-   * evidence this record was reconciled against; change them only with a new
-   * catalogVersion.
+   * Versioned compatibility record. Each pin is the commit whose evidence this
+   * record was checked against. Changing a pin means a new catalogVersion.
    */
   compatibility: {
     recordVersion: 1,
@@ -73,9 +72,9 @@ export const RELEASE_CATALOG = {
       protocolVersion: 1,
       vectors: "agnusdei-ai/locuto@0f4f57150 docs/bede-ipc-vectors.md",
       capability: "PrepareUserReviewableSendDraft",
-      /** Bede entry 60: the listener ships off. Enabling it is held separately. */
+      /** Bede entry 60: the listener ships off. Turning it on is a separate, held decision. */
       defaultState: "off",
-      /** Interoperability is not claimed until pinned cross-product evidence is added here. */
+      /** No interoperability claim until pinned cross-product evidence is recorded here. */
       interoperabilityEvidenceRef: null as string | null,
     },
   },
@@ -84,13 +83,13 @@ export const RELEASE_CATALOG = {
       id: "bede",
       name: "Bede",
       summary:
-        "Your household learning companion. It runs on your own computer, not on Agnus Dei servers.",
+        "Your household learning companion. It runs on your own computer, not on Agnus Dei's servers.",
       release: null,
       platforms: [
         {
           os: "Mac, Windows, or Linux",
           guidance:
-            "Bede installs on a computer you control, using Docker or the native installer for your system. The installers are still in release preparation.",
+            "Bede installs on a computer you control, using Docker or the installer for your system. The installers are still being prepared for release.",
           artifacts: [],
         },
       ],
@@ -105,13 +104,13 @@ export const RELEASE_CATALOG = {
         {
           os: "Android",
           guidance:
-            "Google Play will be the main source. A second build, signed independently of Google, will be offered alongside it; when it is, this page will list its checksum so you can verify it before installing.",
+            "Google Play will be the main source. We also plan a second build that is signed independently of Google. When it is ready, this page will list its checksum so you can check it before you install.",
           artifacts: [],
         },
         {
           os: "iPhone and iPad",
           guidance:
-            "Apple's TestFlight and App Store are the only ways to install on iOS. Neither is available yet.",
+            "On an iPhone or iPad, Locuto can only be installed through TestFlight or the App Store. Neither is ready yet.",
           artifacts: [],
         },
       ],
@@ -130,16 +129,15 @@ function canonical(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-/** SHA-256 over every field except `approval`. Reviewers approve this value. */
+/** SHA-256 over every field except `approval`. Reviewers sign off on this value. */
 export function releaseSetDigest(catalog: ReleaseCatalog): string {
   const { approval: _approval, ...releaseSet } = catalog;
   return createHash("sha256").update(canonical(releaseSet)).digest("hex");
 }
 
 /**
- * Links are shown only when the approval names the digest of exactly this
- * release set and carries an owner authorization for every product that has a
- * release identity.
+ * Links show only when the approval names the digest of this exact release set
+ * and includes an owner authorization for every product that has a release.
  */
 export function isPublished(catalog: ReleaseCatalog): boolean {
   const a = catalog.approval;

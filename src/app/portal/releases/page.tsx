@@ -4,9 +4,9 @@ import { Card } from "@/components/ui";
 import { isPublished, RELEASE_CATALOG } from "@/lib/releases/catalog";
 
 /**
- * Release status and install guidance for Bede and Locuto. Informational: no
- * form, no stored choice, no download tracking. Links appear only under a
- * recorded publication approval (docs/release-catalog.md).
+ * Release status and install guidance for Bede and Locuto. The page only
+ * informs: no form, no stored choice, no download tracking. Links show only
+ * after a publication approval is recorded (docs/release-catalog.md).
  */
 export default function ReleasesPage() {
   const published = isPublished(RELEASE_CATALOG);
