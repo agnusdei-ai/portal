@@ -10,7 +10,6 @@ import { isPublished, RELEASE_CATALOG } from "@/lib/releases/catalog";
  */
 export default function ReleasesPage() {
   const published = isPublished(RELEASE_CATALOG);
-  const { link } = RELEASE_CATALOG.compatibility;
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
@@ -70,10 +69,9 @@ export default function ReleasesPage() {
       <Card className="mt-8 bg-parchment-deep/40">
         <h2 className="text-lg font-medium">Which versions work together</h2>
         <p className="mt-2 text-sm text-ink-soft">
-          Bede does not need Locuto. Bede has an optional, local-only link
-          that lets Locuto ask it for a message draft you review before
-          sending. It uses link version {link.protocolVersion} and is off
-          until you turn it on.
+          Bede does not need Locuto. Bede has a local-only link that would let
+          Locuto ask it for a message draft you review before sending. That
+          link is off, and it is not available for real use yet.
         </p>
         <p className="mt-3 text-xs text-ink-faint">
           Catalog {RELEASE_CATALOG.catalogVersion}, compatibility record{" "}
