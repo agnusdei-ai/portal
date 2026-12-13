@@ -1,6 +1,8 @@
 # Release catalog for Bede and Locuto
 
-The catalog lists nothing for download until a publication approval is recorded. The data is in `src/lib/releases/catalog.ts` and members see it at `/portal/releases`. Merging this code does not authorize any download or any production release.
+The Portal is a private, hosted service. Members reach it only after signing in, and it is never distributed, installed, or offered for download. This catalog lists the separate Bede and Locuto apps and nothing else.
+
+The catalog lists no app until a publication approval is recorded. The data is in `src/lib/releases/catalog.ts` and signed-in members see it at `/portal/releases`. Merging this code does not authorize any release.
 
 ## What a shared release means
 
@@ -28,7 +30,9 @@ The catalog can list both products as independently usable while the connector b
 
 ## Access and licensing
 
-The catalog lists installers only. Having an installer does not grant, deny, or prove a product license or a messaging entitlement. It creates no link between a Portal account and a Locuto identity, and it records no installation. Whether installers are public or member-only is for the owner to decide.
+The catalog lists app installers only. Having an installer does not grant, deny, or prove a product license or a messaging entitlement. It creates no link between a Portal account and a Locuto identity, and it records no installation.
+
+The page is part of the private member area, so it needs a sign-in. The Portal shows links and checksums. It does not serve app files itself, and each file stays with the product that builds and signs it. Where those files are hosted is for the owner to decide.
 
 ## Withdrawing a release
 
