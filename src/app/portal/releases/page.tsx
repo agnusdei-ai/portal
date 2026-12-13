@@ -4,9 +4,11 @@ import { Card } from "@/components/ui";
 import { isPublished, RELEASE_CATALOG } from "@/lib/releases/catalog";
 
 /**
- * Release status and install guidance for Bede and Locuto. The page only
- * informs: no form, no stored choice, no download tracking. Links show only
- * after a publication approval is recorded (docs/release-catalog.md).
+ * Release status and install guidance for the Bede and Locuto apps, inside
+ * the private member area. The Portal itself is hosted and is never offered
+ * for download. The page only informs: no form, no stored choice, no tracking.
+ * Links show only after a publication approval is recorded
+ * (docs/release-catalog.md).
  */
 export default function ReleasesPage() {
   const published = isPublished(RELEASE_CATALOG);
@@ -18,18 +20,22 @@ export default function ReleasesPage() {
           Your home
         </Link>
       </p>
-      <h1 className="mt-3 text-3xl font-semibold">Get Bede and Locuto</h1>
+      <h1 className="mt-3 text-3xl font-semibold">Bede and Locuto apps</h1>
       <p className="mt-3 max-w-2xl text-ink-soft">
-        Bede and Locuto are separate apps with their own installers and their
-        own identities. Installing one never signs you into the other or
-        shares anything between them.
+        The Portal is an online service. It runs on our servers, you reach it
+        only after you sign in, and it is never installed or downloaded. Bede
+        and Locuto are the separate apps you install on your own devices.
+      </p>
+      <p className="mt-3 max-w-2xl text-ink-soft">
+        Each app has its own installer and its own identity. Installing one
+        never signs you into the other or shares anything between them.
       </p>
 
       {!published && (
         <Card className="mt-6 bg-parchment-deep/40">
           <p className="text-sm text-ink-soft">
-            Nothing is available to download yet. We will add each link here
-            only after the release has been approved, signed, and checked.
+            No app is ready to install yet. We will add each link here only after
+            the release has been approved, signed, and checked.
           </p>
         </Card>
       )}

@@ -86,6 +86,8 @@ test("the page is informational: no form, button, tracking, readiness claim, or 
   assert.doesNotMatch(page, /release-ready|production-ready|now available/i);
   assert.match(page, /not available for real use/);
   assert.match(page, /Installing one\s+never signs you into the other/);
+  assert.match(page, /never installed or downloaded/);
+  assert.match(page, /only after you sign in/);
   assert.equal(RELEASE_CATALOG.compatibility.link.defaultState, "off");
 });
 
