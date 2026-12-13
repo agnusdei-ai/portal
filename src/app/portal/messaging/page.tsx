@@ -35,7 +35,10 @@ export default function MessagingPage() {
           </p>
           <p className="mt-4 text-sm text-ink-faint">
             The official App Store link will be added after the app is
-            published and verified. No download link is available here yet.
+            published and verified. No download link is available here yet.{" "}
+            <Link href="/portal/releases" className="underline">
+              Release status
+            </Link>
           </p>
         </Card>
 
