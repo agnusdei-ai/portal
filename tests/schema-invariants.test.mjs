@@ -373,6 +373,10 @@ test("migrations create only the allowlisted tables", () => {
     "onboarding_checklists",
     // 0010 — a listing author's blocks (P04); account pairs only, no content
     "member_blocks",
+    // 0019 — the waiver versions in force; server-only, no client grant
+    "waiver_versions",
+    // 0020 — server-held limits (reply caps); no client grant
+    "app_limits",
   ]);
   const created = [...[...migrationSql.values()].join("\n").matchAll(
     /create table (?:if not exists )?(?:public\.|consent\.)?(\w+)/g,

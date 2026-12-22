@@ -111,3 +111,34 @@ test(
     assert.match(hidden, /not available/);
   },
 );
+
+test(
+  "a closed listing can be reported by an account that replied on it, and by no one else",
+  { skip: ready() ? false : "no local postgres; set TEST_DATABASE_URL" },
+  () => {
+    const db = dbHarness("report_closed_test");
+    db.bootstrap();
+    const U_C = "44444444-4444-4444-4444-444444444444";
+    const C = "aaaaaaaa-0000-0000-0000-000000000004";
+    db.psql(`
+      insert into auth.users (id, email) values ('${U_A}','a@t.local'), ('${U_B}','b@t.local'), ('${U_C}','c@t.local');
+      insert into public.accounts (id, owner_user_id) values ('${A}','${U_A}'), ('${B}','${U_B}'), ('${C}','${U_C}');
+      insert into public.account_participants (account_id, class) values ('${A}','parent'), ('${B}','parent'), ('${C}','parent');
+      insert into public.communication_waivers (account_id, version, sha256)
+        values ('${A}','2026-10-09.1',decode('d78753e725bf3e6e482dece488b3235088b68cb6ed9473c5eda74d041cc4254b','hex')),
+               ('${B}','2026-10-09.1',decode('d78753e725bf3e6e482dece488b3235088b68cb6ed9473c5eda74d041cc4254b','hex')),
+               ('${C}','2026-10-09.1',decode('d78753e725bf3e6e482dece488b3235088b68cb6ed9473c5eda74d041cc4254b','hex'));
+      insert into public.listings (id, category, title, body, state_code, region, posted_by_account, posted_as)
+        values ('${L}','materials','Scam listing','A body with enough text.','TX','Austin','${A}','parent');
+    `);
+    db.asUser(U_B, `insert into public.listing_replies (listing_id, from_account, body) values ('${L}','${B}','Interested, how do I pay?');`);
+    db.psql(`update public.listings set state = 'withdrawn' where id = '${L}';`); // the scam withdraws
+    const report = (who, id) => `insert into public.listing_reports (listing_id, reported_by, reason) values ('${id}','${who}','took my deposit');`;
+    assert.equal(db.failure(U_B, report(B, L)), null, "the replier can still report it");
+    assert.match(db.failure(U_C, report(C, L)) ?? "", /not available/, "a stranger cannot tell it exists");
+    assert.match(db.failure(U_C, report(C, "bbbbbbbb-0000-0000-0000-0000000000ee")) ?? "", /not available/);
+    // No time limit: the same holds for an expired listing.
+    db.psql(`update public.listing_reports set resolved_at = now(); update public.listings set state='active', expires_at = now() - interval '400 days' where id='${L}';`);
+    assert.equal(db.failure(U_B, report(B, L)), null);
+  },
+);

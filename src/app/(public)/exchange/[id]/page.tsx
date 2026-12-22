@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/lib/exchange/schema";
 import { ReplyForm } from "@/components/exchange/reply-form";
+import { ReportForm } from "@/components/exchange/report-form";
 import { Card } from "@/components/ui";
 import type { ListingView } from "@/lib/types";
 
@@ -50,6 +51,12 @@ export default async function ListingPage({
           )}
         </div>
       </Card>
+
+      {user ? (
+        <div className="mt-6">
+          <ReportForm listingId={listing.id} />
+        </div>
+      ) : null}
 
       <p className="mt-6 text-xs text-ink-faint">
         Expires {new Date(listing.expires_at).toLocaleDateString()}.
