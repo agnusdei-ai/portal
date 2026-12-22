@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - main
 # Neither job needs a write token: the quality gate reads the repo and
 # the audit gate only reads lockfiles. Scope the token down from the
 # repo default so a compromised workflow cannot mutate anything.
@@ -12,7 +15,7 @@ permissions:
 
 jobs:
   quality-gate:
-    name: Typecheck, test, build
+    name: Lint, typecheck, test, build, and secret scan
     runs-on: ubuntu-latest
     # The bookmark RLS test runs the real migrations against a real Postgres
     # and speaks as the `authenticated` role — it needs a live server, not a
@@ -36,16 +39,32 @@ jobs:
         with:
           # npm test runs `tsx --test tests/*.test.mjs`: the tests import the
           # TypeScript sources directly (fixture-driven logic tests), which no
-          # Node version resolves without a loader. Any recent Node works; 22
-          # is what the suite is run against.
-          node-version: 22
+          # Node version resolves without a loader. The version comes from
+          # package.json engines (26.x) so CI matches production.
+          node-version-file: package.json
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck, test, and build
-        run: npm run typecheck && npm test && npm run build
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: npm test
+
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build
+
+      - name: Secret scan
+        if: ${{ !cancelled() }}
+        run: npm run secret-scan
 
   dependency-audit:
     name: Dependency audit (production chain blocks)
@@ -57,18 +76,15 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version-file: package.json
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # The production chain (what ships) blocks the PR on any high or
-      # critical finding; the dev chain warns instead of blocking, so
-      # lint-time-only findings ride a recorded exception in
-      # .github/audit-allowlist.json rather than an unwatched failure.
       - name: Audit production dependencies (blocks on high/critical)
         run: npm audit --omit=dev --audit-level=high
 
-      - name: "Audit dev dependencies (non-blocking: allowlist or fix)"
-        run: npm audit --audit-level=critical || echo "::warning::dev-chain finding — allowlist or fix"
+      - name: Audit all dependencies and validate exceptions
+        if: ${{ !cancelled() }}
+        run: node tools/audit.mjs
