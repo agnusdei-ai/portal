@@ -314,7 +314,9 @@ export interface Database {
       listings_v: { Row: ListingView; Relationships: [] };
       listing_replies_v: { Row: ListingReplyView; Relationships: [] };
     };
-    Functions: { [_ in never]: never };
+    Functions: {
+      seat_cap_hit: { Args: { acct: string; except_seat?: string }; Returns: number | null };
+    };
     Enums: {
       seat_state: SeatState;
       portal_role: PortalRole;
