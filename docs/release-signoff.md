@@ -14,3 +14,4 @@ known risk.
 ## Bot and impersonation exclusion (blueprint section 9)
 
 - [ ] Human-only admission and no session delegation verified. Reference:
+- [ ] Counsel: the seat-label wording in notice version 2027-01-01.1 (`src/lib/consent/notice.ts`), which says Agnus Dei can read the label and the payment processor receives it. Reference:
