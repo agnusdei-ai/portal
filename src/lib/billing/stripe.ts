@@ -2,6 +2,8 @@ import "server-only";
 
 import Stripe from "stripe";
 
+import { seatPriceId } from "@/lib/billing/seat-offer";
+
 let client: Stripe | null = null;
 
 export function stripe(): Stripe {
@@ -17,7 +19,7 @@ export function stripe(): Stripe {
  * is refused rather than charged.
  */
 export async function seatPrice(): Promise<{ unitAmount: number; currency: string }> {
-  const id = process.env.STRIPE_SEAT_PRICE_ID;
+  const id = seatPriceId();
   if (!id) throw new Error("STRIPE_SEAT_PRICE_ID is not set");
   const price = await stripe().prices.retrieve(id);
   if (!price.unit_amount) throw new Error("the seat price must be a non-zero fixed amount");

@@ -61,7 +61,7 @@ const baseSchema = z.object({
     .string()
     .trim()
     .max(40)
-    .optional()
+    .nullish()
     .transform((v) => (v ? v : undefined)),
 });
 

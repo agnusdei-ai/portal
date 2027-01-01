@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { seatPriceId } from "@/lib/billing/seat-offer";
 import { createConsentCheckout } from "@/lib/billing/checkout";
 import { getRecord, openRecord } from "@/lib/consent/record";
 import { seatWordWarning } from "@/lib/consent/seat-label";
@@ -97,6 +98,8 @@ export async function startConsentCheckout(
   const recordId = jar.get(RECORD_COOKIE)?.value;
 
   if (!recordId) return { ok: false, error: "Start again from the notice." };
+
+  if (!seatPriceId()) return { ok: false, error: "Seat purchase is not open yet." };
 
   const record = await getRecord(recordId);
   if (!record || record.owner_user_id !== user.id) {

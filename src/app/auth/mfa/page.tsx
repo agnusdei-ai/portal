@@ -117,7 +117,7 @@ function ChallengeForm() {
           We couldn&apos;t check your second factor because your session has
           ended.
         </p>
-        <ButtonLink href="/login" className="mt-6 w-full">
+        <ButtonLink href="/login" prefetch={false} className="mt-6 w-full">
           Back to sign-in
         </ButtonLink>
       </Card>
