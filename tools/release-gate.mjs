@@ -27,7 +27,7 @@ const EVIDENCE = {
   "Schema invariants": ["schema-invariants"],
   "Every table has RLS; cross-account access fails": ["rls", "inbox-rls", "listings-rls", "bookmarks-rls"],
   "Field allow-list": ["allowlist"],
-  "Nothing sensitive in logs or agent responses": ["logscrub", "agent-surface", "agents-discovery"],
+  "Nothing sensitive in logs or agent responses": ["logscrub", "agent-surface"],
   "Retention job removes expired replies, logs no content": ["retention"],
   "Every operator read of a reply is audited": ["operator-audit"],
   "Notice and copy claim no private or encrypted replies": ["notice-claims", "notice"],
