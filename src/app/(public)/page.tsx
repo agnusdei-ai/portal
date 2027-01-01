@@ -7,11 +7,11 @@ const LAYERS = [
   },
   {
     title: "Keep learning in the household",
-    body: "Children's learning records belong on hardware your household controls, not in the public Portal.",
+    body: "Bede runs on your own computer. Learning records stay there, not in the Portal. The installers are still being prepared.",
   },
   {
-    title: "Know what is supported",
-    body: "Each curriculum listing describes Bede's level of support, so you can decide what fits your family.",
+    title: "Faith subjects are optional",
+    body: "The directory includes some faith materials. Use them or leave them. We do not ask what your family believes.",
   },
 ];
 
@@ -42,7 +42,7 @@ export default function HomePage() {
           <h2 className="text-2xl font-semibold">Teaching with the books you choose</h2>
           <p className="mt-2 max-w-xl text-ink-soft">
             Bede is designed to support the curriculum you have chosen. Browse the
-            directory to see where help is available before setting up.
+            directory before setting up.
           </p>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {LAYERS.map((l) => (
