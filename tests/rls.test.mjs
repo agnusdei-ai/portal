@@ -40,6 +40,7 @@ test(
         ('dddddddd-0000-0000-0000-00000000000a', 'materials', 'Kit A', 'Synthetic listing body A.', 'TX', 'Austin', '${A}', 'parent'),
         ('dddddddd-0000-0000-0000-00000000000b', 'materials', 'Kit B', 'Synthetic listing body B.', 'TX', 'Austin', '${B}', 'parent');
       insert into public.listing_replies (listing_id, from_account, body) values ('dddddddd-0000-0000-0000-00000000000b', '${A}', 'Synthetic reply.');
+      insert into public.thread_keeps (listing_id, peer, account_id) values ('dddddddd-0000-0000-0000-00000000000b', '${A}', '${A}');
       insert into public.listing_reports (listing_id, reason, reported_by) values ('dddddddd-0000-0000-0000-00000000000b', 'test', '${A}');
       insert into public.verification_attestations (account_id, method, vendor_evaluation_id) values ('${A}', 'socure_id_plus_docv', 'eval-test');
       insert into public.bookmarks (account_id, url, title) values ('${A}', 'https://example.test/', 'Kept');

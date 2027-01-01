@@ -14,7 +14,7 @@ import { documentHash, type ConsentDocument } from "@/lib/consent/document";
  * retains the version and hash in order to establish what a parent was actually
  * shown rather than what the current notice says.
  */
-const VERSION = "2026-10-21.1";
+const VERSION = "2027-01-01.1";
 
 const SECTIONS = [
   {
@@ -35,7 +35,7 @@ const SECTIONS = [
   {
     heading: "The seat label",
     body: [
-      "We do not ask for your child's name. You choose a word, and we add a short code to make a seat label such as lantern.k7q2. The label is private to your account and is kept with the record of your consent. Do not put your child's name, initials, birth date, school, or anything else that identifies your child in it.",
+      "We do not ask for your child's name. You choose a word, and we add a short code to make a seat label such as lantern.k7q2. Other Portal users are not shown the label. Agnus Dei stores it with the record of your consent and can read it there. If you buy a seat, the payment processor receives the label and shows it on the purchase screen. Do not put your child's name, initials, birth date, school, or anything else that identifies your child in it.",
     ],
   },
   {

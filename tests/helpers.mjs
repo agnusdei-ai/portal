@@ -7,7 +7,11 @@ import { join } from "node:path";
  * the very things it refuses to hold. The invariants are about code.
  */
 export function readStripped(url) {
-  return readFileSync(url, "utf8")
+  return stripComments(readFileSync(url, "utf8"));
+}
+
+function stripComments(text) {
+  return text
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .split("\n")
     .map((line) => line.replace(/(--|\/\/).*$/, ""))
@@ -97,4 +101,28 @@ export function dbHarness(db) {
   }
 
   return { psql: (sql) => psql(db, sql), admin: (sql) => psql("postgres", sql), asUser, failure, ready, bootstrap };
+}
+
+/**
+ * The schema the migrations actually produce, as a pg_dump, with comments removed.
+ * The structural tests read this so that no second copy of the schema exists.
+ */
+export function migratedSchema() {
+  const harness = dbHarness(`schema_dump_${process.pid}`);
+  harness.bootstrap();
+  const base = process.env.TEST_DATABASE_URL;
+  const database = `schema_dump_${process.pid}`;
+  const dump = (...args) =>
+    execFileSync(
+      base ? "pg_dump" : "sudo",
+      base
+        ? [...args, `${base.replace(/\/+$/, "")}/${database}`]
+        : ["-u", "postgres", "pg_dump", ...args, database],
+      { encoding: "utf8" },
+    );
+  const sql =
+    dump("-s", "-n", "public", "-n", "consent") +
+    dump("-a", "--column-inserts", "--rows-per-insert=1000", "-t", "public.permitted_axes");
+  harness.admin(`drop database ${database} with (force)`);
+  return stripComments(sql);
 }

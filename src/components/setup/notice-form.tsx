@@ -16,7 +16,7 @@ export function NoticeForm() {
 
       <Field
         label="Pick a word for this seat"
-        hint="We add a short code, so the seat shows as something like lantern.k7q2. Only you see it. Do not use your child's name, initials, birthday, or school."
+        hint="We add a short code, so the seat shows as something like lantern.k7q2. Other Portal users do not see it. Agnus Dei stores it. Do not use your child's name, initials, birthday, or school."
         errors={state.fieldErrors?.seat_word}
       >
         <Input

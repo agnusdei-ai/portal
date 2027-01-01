@@ -210,6 +210,8 @@ export const listingSchema = z
 
 export const replySchema = z.object({
   listing_id: z.string().uuid(),
+  /** Set when the listing owner answers: the reply being answered. */
+  answers: z.string().uuid().optional(),
   body: noProhibited("body")
     .pipe(z.string().trim().min(1, "Write something.").max(2000)),
 });

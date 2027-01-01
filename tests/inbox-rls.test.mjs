@@ -5,7 +5,7 @@ import { dbHarness } from "./helpers.mjs";
 
 /**
  * The inbox renders exactly the replies row-level security returns —
- * "reply visible to the two parties" (0001_baseline.sql) is the whole permission
+ * "reply visible to the two parties" (0011_reply_threads.sql) is the whole permission
  * system, so this test runs the real migrations against a real Postgres and
  * speaks to the database the way the application's data layer does: as the
  * `authenticated` role wearing each account's JWT claims, never as the table

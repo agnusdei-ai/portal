@@ -16,7 +16,7 @@ const READER = "aaaaaaaa-0000-0000-0000-000000000001";
 const OTHER = "aaaaaaaa-0000-0000-0000-000000000002";
 
 function reply(id, listingId, from, createdAt) {
-  return { id, listing_id: listingId, mine: from === READER, body: `body ${id}`, created_at: createdAt };
+  return { id, listing_id: listingId, thread: listingId, mine: from === READER, body: `body ${id}`, created_at: createdAt };
 }
 
 function listing(id, postedBy) {

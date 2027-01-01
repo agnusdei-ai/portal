@@ -42,7 +42,9 @@ export default async function ListingPage({
           Please do not include sensitive or private contact details.
         </p>
         <div className="mt-4">
-          {user ? (
+          {listing.mine ? (
+            <p className="text-sm text-ink-faint">This is your listing. Answer its replies under Replies.</p>
+          ) : user ? (
             <ReplyForm listingId={listing.id} />
           ) : (
             <p className="text-sm text-ink-faint">

@@ -12,13 +12,14 @@ import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/lib/exchange/schema";
 import { ReplyForm } from "@/components/exchange/reply-form";
 import { ReportForm } from "@/components/exchange/report-form";
+import { keepThread } from "@/lib/exchange/actions";
 import { UnreadBadge } from "@/components/inbox/unread-badge";
-import { ButtonLink, Card } from "@/components/ui";
+import { Button, ButtonLink, Card } from "@/components/ui";
 import type { ListingReplyView, ListingView } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Replies",
-  description: "Replies to your listings, and your own replies, threaded by listing.",
+  description: "Replies to your listings, and your own replies, one conversation per person.",
 };
 
 const ROLE_LINE: Record<Conversation["role"], string> = {
@@ -43,6 +44,8 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
     .filter(Boolean)
     .join(" · ");
 
+  const answerTo = conversation.replies.findLast((r) => !r.mine);
+
   return (
     <li>
       <Card>
@@ -58,7 +61,7 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
             <span className="font-medium text-ink">A listing no longer available</span>
           )}
           <UnreadBadge
-            conversationId={conversation.listingId}
+            conversationId={conversation.threadId}
             latestIncomingAt={conversation.latestIncomingAt}
             markRead
           />
@@ -85,8 +88,24 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
         </ul>
 
         <div className="mt-4 border-t border-rule pt-4">
-          <ReplyForm listingId={conversation.listingId} />
+          {!conversation.listing?.mine ? (
+            <ReplyForm listingId={conversation.listingId} />
+          ) : answerTo ? (
+            <ReplyForm listingId={conversation.listingId} answers={answerTo.id} />
+          ) : null}
         </div>
+        <form action={keepThread} className="mt-4 flex flex-wrap items-center gap-3">
+          <input type="hidden" name="reply_id" value={conversation.replies[0].id} />
+          {conversation.replies[0].i_keep ? null : <input type="hidden" name="keep" value="on" />}
+          <Button type="submit" variant="secondary">
+            {conversation.replies[0].i_keep ? "Stop keeping" : "Keep this conversation"}
+          </Button>
+          <span className="text-xs text-ink-faint">
+            {conversation.replies[0].kept
+              ? "You both keep it."
+              : "Replies are removed 12 months after they are sent unless you both keep the conversation."}
+          </span>
+        </form>
         <div className="mt-4">
           <ReportForm listingId={conversation.listingId} what="conversation" />
         </div>
@@ -102,7 +121,7 @@ export default async function InboxPage() {
   const supabase = await createClient();
 
   // No account or listing filter here on purpose: "reply visible to the
-  // two parties" (0001_baseline.sql) is the whole permission system, and
+  // two parties" (0011_reply_threads.sql) is the whole permission system, and
   // duplicating it in the application would be a second check to drift. What
   // RLS returns — the reader's own replies plus replies to the reader's
   // listings, and nothing else — is exactly what renders.
@@ -148,7 +167,7 @@ export default async function InboxPage() {
       ) : (
         <ul className="mt-8 space-y-6">
           {conversations.map((conversation) => (
-            <ConversationCard key={conversation.listingId} conversation={conversation} />
+            <ConversationCard key={conversation.threadId} conversation={conversation} />
           ))}
         </ul>
       )}

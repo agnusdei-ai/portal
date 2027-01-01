@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createConsentCheckout } from "@/lib/billing/checkout";
 import { getRecord, openRecord } from "@/lib/consent/record";
 import { seatWordWarning } from "@/lib/consent/seat-label";
+import { ENROLLMENT_CLOSED, enrollmentOpen } from "@/lib/billing/enrollment";
 import { mintLicenceToken } from "@/lib/licence";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireVerifiedAccount } from "@/lib/verification/gate";
@@ -98,8 +99,10 @@ export async function startConsentCheckout(
 
   if (!recordId) return { ok: false, error: "Start again from the notice." };
 
+  if (!enrollmentOpen()) return { ok: false, error: ENROLLMENT_CLOSED };
+
   const record = await getRecord(recordId);
-  if (!record || record.owner_user_id !== user.id) {
+  if (!record || record.owner_user_id !== user.id || !record.seat_label) {
     return { ok: false, error: "Start again from the notice." };
   }
   if (record.state !== "notice_acknowledged") {

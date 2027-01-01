@@ -38,11 +38,9 @@ test(
        insert into consent.notice_versions (version, sha256) values ('v1', decode('00', 'hex'));`,
     );
 
-    await t.test("the name column is gone", () => {
-      assert.equal(
-        psql(`select count(*) from information_schema.columns where table_schema = 'consent' and column_name = 'child_account_name';`).trim(),
-        "0",
-      );
+    await t.test("a new record cannot take a name", () => {
+      assert.match(refused(() => open(ADULT_A, "meadow.p3x9", { child_account_name: "'Synthetic'" })) ?? "", /take a seat label/);
+      assert.match(refused(() => open(ADULT_A, "x", { seat_label: null, child_account_name: "'Synthetic'" })) ?? "", /take a seat label/);
     });
 
     await t.test("a well-formed label is accepted", () => {
@@ -64,8 +62,8 @@ test(
       psql(`update consent.consent_records set seat_label = 'harbor.k7q2' where owner_user_id = '${ADULT_A}';`);
       assert.equal(psql(`select seat_label from consent.consent_records where owner_user_id = '${ADULT_A}';`).trim(), "harbor.k7q2");
       assert.equal(
-        psql(`select count(*) from pg_trigger where tgrelid = 'consent.consent_records'::regclass and not tgisinternal;`).trim(),
-        "0",
+        psql(`select string_agg(tgname, ',') from pg_trigger where tgrelid = 'consent.consent_records'::regclass and not tgisinternal;`).trim(),
+        "no_new_child_name",
         "a trigger on the consent record could keep old labels",
       );
       assert.equal(

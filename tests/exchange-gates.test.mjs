@@ -35,7 +35,7 @@ test("every exported exchange action is classified in this guard", () => {
   const source = readFileSync(SOURCE, "utf8");
   assert.deepEqual(
     exportedActions(source),
-    ["createListing", "replyToListing", "reportListing"],
+    ["createListing", "replyToListing", "reportListing", "keepThread"],
     "A new exchange action was added without classifying its gates in tests/exchange-gates.test.mjs — participation actions need requireAal2 + requireVerifiedAccount; report-style intake needs attribution.",
   );
 });
@@ -56,6 +56,10 @@ test("participation actions carry AAL2, account resolution, and the verified-adu
       `${name}'s gates are out of order: AAL2 must precede account resolution, which must precede the verified-adult gate`,
     );
   }
+});
+
+test("keeping a thread needs an AAL2 session", () => {
+  assert.ok(actionBody(readFileSync(SOURCE, "utf8"), "keepThread").includes("requireAal2()"));
 });
 
 test("report intake attributes the reporting account", () => {

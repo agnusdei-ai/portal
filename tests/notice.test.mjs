@@ -11,7 +11,7 @@ test("the notice tells the parent what the seat label is and what it must not ho
   const section = NOTICE.sections.find((s) => s.heading === "The seat label");
   assert.ok(section, "no seat label section");
   const text = section.body.join(" ").toLowerCase();
-  for (const phrase of ["private", "you choose", "name", "initials", "birth date", "school"]) {
+  for (const phrase of ["other portal users are not shown", "agnus dei stores it", "payment processor", "you choose", "name", "initials", "birth date", "school"]) {
     assert.ok(text.includes(phrase), phrase);
   }
 });

@@ -14,7 +14,7 @@ import type { VerificationActionState } from "./idle";
  * The intake is validated, relayed, and dropped — it is never inserted into a
  * table and never logged. What persists is the attestation row the webhook
  * later completes: an evaluation reference, a state, and reason codes
- * (0001_baseline.sql). The attestation has no client-write policy by
+ * (the migrations). The attestation has no client-write policy by
  * design, so the anchor is written under the service role, having established
  * the caller's own account first.
  */

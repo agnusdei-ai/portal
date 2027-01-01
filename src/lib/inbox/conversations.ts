@@ -2,8 +2,8 @@ import type { ListingReplyView, ListingView } from "@/lib/types";
 
 /**
  * The inbox's one job: take exactly the replies row-level security returned —
- * "reply visible to the two parties" (0001_baseline.sql) makes the read the whole
- * permission system — and gather them into conversations threaded by listing.
+ * "reply visible to the two parties" (0011_reply_threads.sql) makes the read the whole
+ * permission system — and gather them into conversations, one per listing and replier.
  * Nothing here filters by participant axis, because the axis is enforced where
  * it belongs, at the write (migration 0002's trigger); what RLS returns is
  * what renders.
@@ -16,7 +16,8 @@ import type { ListingReplyView, ListingView } from "@/lib/types";
 export type ConversationRole = "owner" | "sender" | "owner_and_sender";
 
 export type Conversation = {
-  /** Replies thread by listing; the listing id is the conversation key. */
+  /** The conversation key: the id of its first reply. */
+  threadId: string;
   listingId: string;
   /**
    * Null when the listing row is no longer readable — an own reply on an
@@ -47,13 +48,14 @@ export function buildConversations(
 
   const groups = new Map<string, ListingReplyView[]>();
   for (const reply of replies) {
-    const group = groups.get(reply.listing_id) ?? [];
+    const group = groups.get(reply.thread) ?? [];
     group.push(reply);
-    groups.set(reply.listing_id, group);
+    groups.set(reply.thread, group);
   }
 
-  const conversations: Conversation[] = [...groups].map(([listingId, group]) => {
+  const conversations: Conversation[] = [...groups].map(([threadId, group]) => {
     const ordered = [...group].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const listingId = ordered[0].listing_id;
     // `mine` is computed in the database (0008); no account id reaches here.
     const incoming = ordered.filter((r) => !r.mine);
     const isOwner = byListing.get(listingId)?.mine === true;
@@ -62,6 +64,7 @@ export function buildConversations(
       isOwner && isSender ? "owner_and_sender" : isOwner ? "owner" : "sender";
 
     return {
+      threadId,
       listingId,
       listing: byListing.get(listingId) ?? null,
       role,

@@ -1,5 +1,5 @@
 /**
- * Hand-maintained mirror of supabase/migrations/0001_baseline.sql.
+ * Hand-maintained mirror of supabase/migrations/the migrations.
  *
  * Row types must stay `type` aliases rather than `interface`. An interface has
  * no implicit index signature, so it silently fails supabase-js's GenericSchema
@@ -109,7 +109,7 @@ export type CoopListing = {
   meeting_day: string | null;
   enquiry_ref: string;
   is_listed: boolean;
-  // 0001_baseline.sql — coarse, director-published meeting areas; never a
+  // the migrations — coarse, director-published meeting areas; never a
   // street address or postcode (docs/portal.md §7).
   meeting_area_lat: number | null;
   meeting_area_lng: number | null;
@@ -144,7 +144,13 @@ export type ListingReply = {
  * `mine`. The account id behind it is never selectable by a client role.
  */
 export type ListingView = Omit<Listing, "posted_by_account"> & { mine: boolean };
-export type ListingReplyView = Omit<ListingReply, "from_account"> & { mine: boolean };
+export type ListingReplyView = Omit<ListingReply, "from_account"> & {
+  mine: boolean;
+  /** First reply of the thread; `kept` means both parties chose to keep it. */
+  thread: string;
+  i_keep: boolean;
+  kept: boolean;
+};
 
 export type ListingReport = {
   id: string;
@@ -180,7 +186,7 @@ export type ConsentRecord = {
   notice_acknowledged_at: string;
   consent_completed_at: string | null;
   processor_reference: string | null;
-  seat_label: string;
+  seat_label: string | null;
   method: ConsentMethod;
   state: ConsentState;
   refusal_reason: string | null;
@@ -227,7 +233,7 @@ export type PaymentDispute = {
 };
 
 /**
- * The persona checklist (0001_baseline.sql). The account's persona choice
+ * The persona checklist (the migrations). The account's persona choice
  * and the ids of self-markable steps it marked done; every derived step's
  * state is read from its own table at render time and never stored here.
  */
@@ -240,7 +246,7 @@ export type OnboardingChecklist = {
 
 /**
  * The outcome of the Socure ID+ / DocV evaluation — an attestation, never an
- * identity. 0001_baseline.sql is the source of truth for the column
+ * identity. the migrations is the source of truth for the column
  * allowlist; tests/schema-invariants.test.mjs fails if this row ever gains a
  * column that could hold a name, birthdate, address, document image or number.
  */
@@ -315,6 +321,8 @@ export interface Database {
       listing_replies_v: { Row: ListingReplyView; Relationships: [] };
     };
     Functions: {
+      answer_reply: { Args: { target: string; answer: string }; Returns: undefined };
+      keep_thread: { Args: { target: string; keep: boolean }; Returns: undefined };
       seat_cap_hit: { Args: { acct: string; except_seat?: string }; Returns: number | null };
     };
     Enums: {

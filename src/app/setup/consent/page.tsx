@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRecord } from "@/lib/consent/record";
 import { consentStatement } from "@/lib/consent/notice";
 import { seatPrice } from "@/lib/billing/stripe";
+import { ENROLLMENT_CLOSED, enrollmentOpen } from "@/lib/billing/enrollment";
 import { ConsentForm } from "@/components/setup/consent-form";
 import { Alert, Card } from "@/components/ui";
 
@@ -23,6 +24,22 @@ export default async function ConsentPage({
   const record = await getRecord(recordId);
   if (!record || record.owner_user_id !== user?.id) redirect("/setup/notice");
   if (record.state === "granted") redirect("/portal");
+  // A record opened before seat labels holds a typed name, which must not reach checkout.
+  if (!record.seat_label) redirect("/setup/notice");
+
+  if (!enrollmentOpen()) {
+    return (
+      <div className="mx-auto max-w-2xl px-6 py-16">
+        <h1 className="text-3xl font-semibold">Consent</h1>
+        <div className="mt-6">
+          <Alert>{ENROLLMENT_CLOSED}</Alert>
+        </div>
+        <p className="mt-4 text-sm text-ink-soft">
+          We recorded that you read the notice. No consent has been given.
+        </p>
+      </div>
+    );
+  }
 
   const { unitAmount, currency } = await seatPrice();
   const price = new Intl.NumberFormat("en-US", {

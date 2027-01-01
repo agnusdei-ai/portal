@@ -1,4 +1,4 @@
-import { readStripped } from "./helpers.mjs";
+import { migratedSchema } from "./helpers.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -11,10 +11,7 @@ import assert from "node:assert/strict";
  * pair appears that would open a route to a child.
  */
 
-// The baseline is a pg_dump, so keywords are upper case.
-const schema = readStripped(
-  new URL("../supabase/migrations/0001_baseline.sql", import.meta.url),
-).toLowerCase();
+const schema = migratedSchema().toLowerCase();
 
 test("there is no participant class for a child", () => {
   const block = schema.slice(

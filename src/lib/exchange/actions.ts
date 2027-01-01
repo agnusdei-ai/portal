@@ -140,6 +140,7 @@ export async function replyToListing(
 
   const parsed = replySchema.safeParse({
     listing_id: formData.get("listing_id"),
+    answers: formData.get("answers") ?? undefined,
     body: formData.get("body"),
   });
 
@@ -166,11 +167,10 @@ export async function replyToListing(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("listing_replies").insert({
-    listing_id: parsed.data.listing_id,
-    from_account: accountId,
-    body: parsed.data.body,
-  });
+  const { listing_id, answers, body } = parsed.data;
+  const { error } = answers
+    ? await supabase.rpc("answer_reply", { target: answers, answer: body })
+    : await supabase.from("listing_replies").insert({ listing_id, from_account: accountId, body });
 
   if (error) return { ok: false, error: error.message };
 
@@ -201,4 +201,15 @@ export async function reportListing(
 
   if (error) return { ok: false, error: error.message };
   return { ok: true };
+}
+
+export async function keepThread(formData: FormData): Promise<void> {
+  await requireAal2();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("keep_thread", {
+    target: String(formData.get("reply_id") ?? ""),
+    keep: formData.get("keep") === "on",
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/portal/inbox");
 }

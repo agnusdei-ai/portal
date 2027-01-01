@@ -1,4 +1,4 @@
-import { readStripped } from "./helpers.mjs";
+import { migratedSchema, readStripped } from "./helpers.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -14,10 +14,7 @@ import assert from "node:assert/strict";
  * would be one someone could argue with.
  */
 
-// The baseline is a pg_dump, so keywords are upper case.
-const schema = readStripped(
-  new URL("../supabase/migrations/0001_baseline.sql", import.meta.url),
-).toLowerCase();
+const schema = migratedSchema().toLowerCase();
 
 const tableNames = [...schema.matchAll(/create table (?:public\.|consent\.)?(\w+)/g)].map(
   (m) => m[1],
@@ -373,6 +370,8 @@ test("migrations create only the allowlisted tables", () => {
     "operator_reads",
     // support opens a case; a ticket string alone is not authority to read replies
     "support_cases",
+    // which parties asked to keep a reply thread; ids only
+    "thread_keeps",
   ]);
   const created = [...baselineSql.matchAll(
     /create table (?:if not exists )?(?:public\.|consent\.)?(\w+)/g,

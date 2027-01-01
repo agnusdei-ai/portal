@@ -47,7 +47,7 @@ export default async function StartPage() {
         .eq("mine", true),
     ]);
 
-  // Replies are RLS-scoped (0001_baseline.sql): the caller sees exactly the ones
+  // Replies are RLS-scoped (the migrations): the caller sees exactly the ones
   // they are a party of, so one row is proof enough of participation.
   const { data: replies } = await supabase.from("listing_replies").select("id").limit(1);
 
