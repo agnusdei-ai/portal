@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 
+import { refuseIfSeatCapFull } from "@/lib/billing/seat-cap";
 import { instrumentEstablishesParent, stripe } from "@/lib/billing/stripe";
 import {
   findByProcessorReference,
@@ -144,22 +145,21 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error || !seat) {
-    // The cap filled between checkout and this charge. A retry can never
-    // succeed, so refund (idempotent per charge) and refuse; the consent record
-    // must not stand as granted without a seat.
-    const { data: cap } = await db.rpc("seat_cap_hit", { acct: account.id });
-    if (cap !== null && cap !== undefined) {
-      await stripe().refunds.create(
-        { payment_intent: paymentIntentId },
-        { idempotencyKey: `seat-cap-${paymentIntentId}` },
-      );
-      await refuseConsent({
-        recordId: consentRecordId,
-        reason: "seat_cap_reached",
-        processorReference: paymentIntentId,
-      });
-      return NextResponse.json({ received: true, consent: "refused" });
-    }
+    const capFull = await refuseIfSeatCapFull({
+      capHit: async () => (await db.rpc("seat_cap_hit", { acct: account.id })).data ?? null,
+      refund: () =>
+        stripe().refunds.create(
+          { payment_intent: paymentIntentId },
+          { idempotencyKey: `seat-cap-${paymentIntentId}` },
+        ),
+      refuse: () =>
+        refuseConsent({
+          recordId: consentRecordId,
+          reason: "seat_cap_reached",
+          processorReference: paymentIntentId,
+        }),
+    });
+    if (capFull) return NextResponse.json({ received: true, consent: "refused" });
     // Any other failure: fail loudly. Stripe retries on a 500, and a charged
     // parent without a seat must not be kept quietly.
     return NextResponse.json(

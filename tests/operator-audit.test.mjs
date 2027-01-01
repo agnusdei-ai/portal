@@ -66,9 +66,21 @@ test(
       assert.match(refused(() => as(MOD, "aal2", `select * from public.operator_read_replies('${QUIET}');`)) ?? "", /report on this listing or a support ticket/);
     });
 
-    await t.test("an unreported listing needs a support ticket", () => {
+    await t.test("an unreported listing needs a support case that support opened", () => {
       assert.match(refused(() => as(MOD, "aal2", `select * from public.operator_read_replies('${QUIET}');`)) ?? "", /report on this listing or a support ticket/);
+      assert.match(refused(() => as(MOD, "aal2", `select * from public.operator_read_replies('${QUIET}', 'TICKET-1042');`)) ?? "", /report on this listing or a support ticket/);
+      psql(`insert into public.support_cases (ref, listing_id) values ('TICKET-1042', '${QUIET}');`);
       assert.equal(as(MOD, "aal2", `select body from public.operator_read_replies('${QUIET}', 'TICKET-1042');`), "Synthetic reply two.");
+    });
+
+    await t.test("closing a case ends access", () => {
+      psql(`update public.support_cases set closed_at = now() where ref = 'TICKET-1042';`);
+      assert.match(refused(() => as(MOD, "aal2", `select * from public.operator_read_replies('${QUIET}', 'TICKET-1042');`)) ?? "", /report on this listing or a support ticket/);
+    });
+
+    await t.test("a moderator cannot open a case, and a bad ticket cannot widen a report", () => {
+      assert.match(refused(() => as(MOD, "aal2", `insert into public.support_cases (ref, listing_id) values ('SELF-ISSUED', '${QUIET}');`)) ?? "", /permission denied/);
+      assert.doesNotMatch(as(MOD, "aal2", `select body from public.operator_read_replies('${REPORTED}', 'NOT-A-CASE');`), /three/);
     });
 
     await t.test("a resolved report no longer opens replies", () => {
@@ -85,7 +97,7 @@ test(
     await t.test("each read leaves one content-free audit row", () => {
       assert.equal(
         psql("select reason || ':' || coalesce(ticket_ref, '-') from public.operator_reads order by read_at;").trim(),
-        "report:-\nreport:-\nreport:-\nsupport:TICKET-1042",
+        "report:-\nreport:-\nreport:-\nsupport:TICKET-1042\nreport:-",
       );
       const columns = psql("select string_agg(column_name, ' ' order by ordinal_position) from information_schema.columns where table_name = 'operator_reads';").trim();
       assert.equal(columns, "id operator_user_id listing_id reason ticket_ref read_at");

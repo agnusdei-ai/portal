@@ -371,6 +371,8 @@ test("migrations create only the allowlisted tables", () => {
     "catalog_candidates",
     // 0017 — who read which listing's replies and why; never what
     "operator_reads",
+    // support opens a case; a ticket string alone is not authority to read replies
+    "support_cases",
   ]);
   const created = [...baselineSql.matchAll(
     /create table (?:if not exists )?(?:public\.|consent\.)?(\w+)/g,

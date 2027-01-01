@@ -453,7 +453,12 @@ begin
     raise exception 'operator reads need a moderator in a multi-factor session';
   end if;
 
-  if ticket is not null then
+  -- A ticket is authority only as an open case that support opened (service
+  -- role) for this listing; a moderator cannot issue one by typing a string.
+  if ticket is not null and exists (
+    select 1 from public.support_cases c
+     where c.ref = ticket and c.listing_id = listing and c.closed_at is null
+  ) then
     why := 'support';
   elsif exists (select 1 from public.listing_reports r where r.listing_id = listing and r.reported_by is not null and r.resolved_at is null) then
     why := 'report';
@@ -462,7 +467,7 @@ begin
   end if;
 
   insert into public.operator_reads (operator_user_id, listing_id, reason, ticket_ref)
-  values (auth.uid(), listing, why, ticket);
+  values (auth.uid(), listing, why, case when why = 'support' then ticket end);
 
   -- A report opens only what its reporter could read: their own replies, or
   -- every reply when they own the listing. A ticket is its own authority.
@@ -850,6 +855,18 @@ CREATE TABLE public.operator_reads (
 );
 
 --
+-- Name: support_cases; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.support_cases (
+    ref text NOT NULL,
+    listing_id uuid NOT NULL,
+    opened_at timestamp with time zone DEFAULT now() NOT NULL,
+    closed_at timestamp with time zone,
+    CONSTRAINT support_cases_ref_check CHECK ((ref ~ '^[A-Za-z0-9-]{3,40}$'::text))
+);
+
+--
 -- Name: payment_disputes; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1097,6 +1114,20 @@ ALTER TABLE ONLY public.onboarding_checklists
 
 ALTER TABLE ONLY public.operator_reads
     ADD CONSTRAINT operator_reads_pkey PRIMARY KEY (id);
+
+--
+-- Name: support_cases support_cases_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_cases
+    ADD CONSTRAINT support_cases_pkey PRIMARY KEY (ref);
+
+--
+-- Name: support_cases support_cases_listing_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_cases
+    ADD CONSTRAINT support_cases_listing_id_fkey FOREIGN KEY (listing_id) REFERENCES public.listings(id) ON DELETE CASCADE;
 
 --
 -- Name: payment_disputes payment_disputes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -1717,6 +1748,12 @@ ALTER TABLE public.onboarding_checklists ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.operator_reads ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: support_cases; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.support_cases ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: bookmarks own bookmarks only; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -2067,6 +2104,8 @@ revoke all on table public.operator_reads from anon, authenticated, service_role
 grant REFERENCES, SELECT, TRIGGER on table public.operator_reads to anon;
 grant REFERENCES, SELECT, TRIGGER on table public.operator_reads to authenticated;
 grant REFERENCES, SELECT, TRIGGER on table public.operator_reads to service_role;
+revoke all on table public.support_cases from anon, authenticated, service_role;
+grant INSERT, SELECT, UPDATE on table public.support_cases to service_role;
 revoke all on table public.payment_disputes from anon, authenticated, service_role;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.payment_disputes to anon;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.payment_disputes to authenticated;
