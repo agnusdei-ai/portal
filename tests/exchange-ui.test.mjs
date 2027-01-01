@@ -47,3 +47,10 @@ test("the posting reminder sits beside the attestation checkbox", () => {
   const reminder = form.indexOf("Reminder:");
   assert.ok(reminder > checkbox && reminder - checkbox < 600, "the reminder must follow the checkbox closely");
 });
+
+test("report copy promises a saved report and a ticketed read, not a review outcome", () => {
+  const form = read("src/components/exchange/report-form.tsx");
+  assert.ok(form.includes("Your report is saved."));
+  assert.ok(form.includes("ticketed review"));
+  assert.ok(!/will review|we will|within/i.test(form), "the copy must not promise a review or its timing");
+});

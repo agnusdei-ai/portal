@@ -142,6 +142,7 @@ export type ListingReport = {
   id: string;
   listing_id: string;
   reply_id: string | null;
+  on_reply: boolean;
   reported_by: string | null;
   reason: string;
   resolved_at: string | null;

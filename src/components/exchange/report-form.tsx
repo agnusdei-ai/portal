@@ -16,7 +16,7 @@ export function ReportForm({
   const [state, formAction, pending] = useActionState(reportListing, EXCHANGE_IDLE);
 
   if (state.ok) {
-    return <p className="text-sm text-emerald-800">Thank you. Agnus Dei will review it.</p>;
+    return <p className="text-sm text-emerald-800">Your report is saved.</p>;
   }
 
   return (
@@ -29,8 +29,9 @@ export function ReportForm({
         {replyId ? <input type="hidden" name="reply_id" value={replyId} /> : null}
         {state.error ? <Alert>{state.error}</Alert> : null}
         <p className="text-xs text-ink-faint">
-          Agnus Dei reads what you report, and nothing else from the conversation. The
-          other person is not told who reported it.
+          Your report is saved with your account. Agnus Dei operators may read the reported{" "}
+          {replyId ? "reply" : "listing"} in a ticketed review. The other person is not shown who
+          reported it.
         </p>
         <Textarea
           name="reason"

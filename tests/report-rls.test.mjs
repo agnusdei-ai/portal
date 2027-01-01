@@ -21,8 +21,8 @@ const { psql, asUser, failure, ready: probe, bootstrap } = dbHarness(DB);
 const ready = probe();
 
 const report = (listing, reply = "null", who = "public.current_account_id()") =>
-  `insert into public.listing_reports (listing_id, reply_id, reported_by, reason)
-   values ('${listing}', ${reply}, ${who}, 'Asks for payment off the site');`;
+  `insert into public.listing_reports (listing_id, reply_id, on_reply, reported_by, reason)
+   values ('${listing}', ${reply}, ${reply !== "null"}, ${who}, 'Asks for payment off the site');`;
 
 test(
   "a report is allowed only against a listing or reply the reporter can see",
@@ -85,18 +85,50 @@ test(
       assert.match(failure(USER_B, report(L, "null", `'${SELLER}'`)), /row-level security/);
     });
 
-    await t.test("a closed listing cannot be reported", () => {
+    await t.test("a closed listing cannot be reported by someone with no part in it", () => {
       psql(`update public.listings set state = 'withdrawn' where id = '${OTHER}';`);
       assert.match(failure(USER_B, report(OTHER)), /row-level security/);
+    });
+
+    await t.test("the same target cannot be reported twice by one account", () => {
+      assert.match(failure(USER_B, report(L)), /duplicate key|unique/);
+      assert.match(failure(USER_SELLER, report(L, `'${R}'`)), /duplicate key|unique/);
     });
 
     await t.test("a reporter cannot read reports back", () => {
       assert.match(failure(USER_B, "select reported_by from public.listing_reports;"), /permission denied/);
     });
 
-    await t.test("deleting a reply removes the reports about it", () => {
-      psql(`delete from public.listing_replies where id = '${R}';`);
-      assert.equal(reports(), "1");
+    await t.test("a replier and the author can still report a reply after the listing closes", () => {
+      asUser(USER_A, report(L)); // the replier's own report about the listing, filed while it was open
+      const S1 = asUser(
+        USER_SELLER,
+        `insert into public.listing_replies (listing_id, from_account, body, thread_id)
+         values ('${L}', public.current_account_id(), 'Yes, come by.', '${R}') returning id;`,
+      ).trim();
+      const R3 = asUser(
+        USER_A,
+        `insert into public.listing_replies (listing_id, from_account, body)
+         values ('${L}', public.current_account_id(), 'Can you ship it?') returning id;`,
+      ).trim();
+      psql(`update public.listings set state = 'withdrawn', expires_at = now() - interval '1 day' where id = '${L}';`);
+      assert.equal(asUser(USER_A, `select count(*) from public.listings where id = '${L}';`).trim(), "0");
+
+      const before = Number(reports());
+      asUser(USER_A, report(L, `'${S1}'`));
+      asUser(USER_SELLER, report(L, `'${R3}'`));
+      assert.equal(Number(reports()), before + 2);
+      assert.match(failure(USER_B, report(L, `'${S1}'`)), /row-level security/);
+    });
+
+    await t.test("deleting a reply keeps the report, even beside a report about the listing", () => {
+      const before = reports();
+      psql(`delete from public.listing_replies where thread_id = '${R}';`);
+      assert.equal(reports(), before);
+      assert.equal(
+        psql("select count(*) from public.listing_reports where reply_id is null and on_reply;").trim(),
+        "3",
+      );
     });
   },
 );

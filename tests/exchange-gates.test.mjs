@@ -42,7 +42,7 @@ test("every exported exchange action is classified in this guard", () => {
 
 test("participation actions carry AAL2, account resolution, and the verified-adult gate, in order", () => {
   const source = readFileSync(SOURCE, "utf8");
-  for (const name of ["createListing", "replyToListing", "reportListing"]) {
+  for (const name of ["createListing", "replyToListing"]) {
     const body = actionBody(source, name);
     assert.ok(body, `${name} vanished from ${SOURCE}`);
     const aal2 = body.indexOf("requireAal2()");
@@ -57,6 +57,17 @@ test("participation actions carry AAL2, account resolution, and the verified-adu
       `${name}'s gates are out of order: AAL2 must precede account resolution, which must precede the verified-adult gate`,
     );
   }
+});
+
+test("reporting needs AAL2 and an account, but not the waiver or the verified-adult gate", () => {
+  const body = actionBody(readFileSync(SOURCE, "utf8"), "reportListing");
+  const aal2 = body.indexOf("requireAal2()");
+  const resolved = body.indexOf("currentAccountId()");
+  assert.ok(aal2 !== -1 && resolved !== -1 && aal2 < resolved, "reportListing needs AAL2, then account resolution");
+  assert.ok(
+    !body.includes("requireVerifiedAccount") && !body.includes("waiverAccepted"),
+    "someone who withdrew the waiver must still be able to report abuse",
+  );
 });
 
 test("closing a listing needs AAL2 and can only name the caller's own listing", () => {

@@ -210,11 +210,8 @@ export async function reportListing(
     return { ok: false, error: "Reporting needs a household licence." };
   }
 
-  await requireVerifiedAccount(accountId);
-
-  if (!(await waiverAccepted(accountId))) {
-    redirect("/exchange/waiver");
-  }
+  // No verified-adult or waiver gate: someone who withdrew the waiver after
+  // abuse must still be able to report it.
 
   // Reports are read server-side only, so the count goes through the service
   // role. An over-limit attempt is recorded like any other blocked action.
@@ -247,10 +244,12 @@ export async function reportListing(
   const { error } = await supabase.from("listing_reports").insert({
     listing_id: parsed.data.listing_id,
     reply_id: parsed.data.reply_id,
+    on_reply: parsed.data.reply_id !== null,
     reported_by: accountId,
     reason: parsed.data.reason,
   });
 
+  if (error?.code === "23505") return { ok: false, error: "You already reported this." };
   if (error) return { ok: false, error: "That could not be reported. Reload the page and try again." };
   return { ok: true };
 }
