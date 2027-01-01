@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test --tsconfig tsconfig.test.json tests/*.test.mjs",
     "secret-scan": "sh tools/secret-scan.sh",
+    "retention": "node tools/retention.mjs",
     "gates": "npm run lint && npm run typecheck && npm test && npm run build && npm run secret-scan",
     "db:test:up": "docker run -d --rm --name portal-test-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16"
   },
