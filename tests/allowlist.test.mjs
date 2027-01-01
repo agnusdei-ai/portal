@@ -10,7 +10,7 @@ import { dbHarness } from "./helpers.mjs";
 const ALLOWED = {
   listings: "id category title body state_code region posted_by_account posted_as state expires_at created_at",
   listing_replies: "id listing_id from_account body created_at",
-  listing_reports: "id listing_id reported_by reason resolved_at created_at",
+  listing_reports: "id listing_id reply_id reported_by reason resolved_at created_at",
   // The meeting day and coarse area predate the amendment's table (0001, 0005).
   coop_listings:
     "id slug name state_code region description meeting_day enquiry_ref is_listed created_at " +

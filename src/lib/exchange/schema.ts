@@ -218,3 +218,7 @@ export interface ExchangeActionState {
 }
 
 export const EXCHANGE_IDLE: ExchangeActionState = { ok: false };
+
+/** Shown on every free-text field (Amendment 1 §4.1). */
+export const POSTING_REMINDER =
+  "Do not include a child's name, school, address, or phone number.";

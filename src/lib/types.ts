@@ -142,6 +142,7 @@ export type ListingReplyView = Omit<ListingReply, "from_account"> & { mine: bool
 export type ListingReport = {
   id: string;
   listing_id: string;
+  reply_id: string | null;
   reported_by: string | null;
   reason: string;
   resolved_at: string | null;

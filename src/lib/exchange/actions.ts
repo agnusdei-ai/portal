@@ -190,6 +190,7 @@ export async function reportListing(
 ): Promise<ExchangeActionState> {
   const listingId = String(formData.get("listing_id") ?? "");
   const reason = String(formData.get("reason") ?? "").trim();
+  const replyId = String(formData.get("reply_id") ?? "") || null;
 
   if (!listingId || reason.length < 3) {
     return { ok: false, error: "Say briefly what is wrong with it." };
@@ -198,6 +199,7 @@ export async function reportListing(
   const supabase = await createClient();
   const { error } = await supabase.from("listing_reports").insert({
     listing_id: listingId,
+    reply_id: replyId,
     reported_by: await currentAccountId(),
     reason,
   });
