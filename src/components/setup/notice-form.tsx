@@ -14,7 +14,7 @@ export function NoticeForm() {
 
       <Field
         label="Choose one word for this seat's private label"
-        hint="We add a short random code, such as lantern.k7q2. The label appears on the purchase screen. Do not use a child's name, initials, birth date, school, or anything else that identifies a child."
+        hint="We add a short random code, such as lantern.k7q2. The label appears on our consent screen and in your portal, never on the purchase screen. Do not use a child's name, initials, birth date, school, or anything else that identifies a child."
         errors={state.fieldErrors?.label_word}
       >
         <Input name="label_word" required maxLength={16} placeholder="lantern" autoComplete="off" />

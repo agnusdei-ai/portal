@@ -117,7 +117,6 @@ export async function startConsentCheckout(
 
   const session = await createConsentCheckout({
     consentRecordId: record.id,
-    seatLabel: record.seat_label,
     customerEmail: user.email!,
     origin,
   });

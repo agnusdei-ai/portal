@@ -58,7 +58,7 @@ const SECTIONS = [
   {
     heading: "The seat label",
     body: [
-      "When you set up a seat, you choose one word. We add a short random code to it, such as lantern.k7q2, and the result is the seat's label. The label is private and is chosen by you. It lets you tell your seats apart and appears on the purchase screen. Do not put a child's name, initials, birth date, school, or any other identifying information in it. The form warns you if the word looks like a name, initials, or a date. We do not link the label to any child.",
+      "When you set up a seat, you choose one word. We add a short random code to it, such as lantern.k7q2, and the result is the seat's label. The label is private and is chosen by you. It lets you tell your seats apart. It appears on our consent screen and in your portal, and is not sent to the payment processor. Do not put a child's name, initials, birth date, school, or any other identifying information in it. The form refuses a word that looks like a name, initials, or a date. That check is a reminder and cannot catch everything, so the choice of a word that identifies no one is yours. We do not link the label to any child.",
     ],
   },
 ];
@@ -74,8 +74,8 @@ const LEAD =
  * that completing the purchase constitutes consent, and to identify the child
  * account. The seat label does that without naming the child.
  */
-export function consentStatement(seatLabel: string): string {
-  return `Completing this purchase constitutes your parental consent to the creation of a Locuto account for the seat ${seatLabel}, and to the collection described above.`;
+export function consentStatement(): string {
+  return "Completing this purchase constitutes your parental consent to the creation of a Locuto account for the seat you are setting up, and to the collection described above.";
 }
 
 export const NOTICE: ConsentDocument = { version: VERSION, lead: LEAD, sections: SECTIONS };

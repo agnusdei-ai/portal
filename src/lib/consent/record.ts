@@ -2,7 +2,7 @@ import "server-only";
 
 import { consentPool } from "@/lib/db";
 import { NOTICE, NOTICE_SHA256 } from "@/lib/consent/notice";
-import { newSeatLabel } from "@/lib/consent/seat-label";
+import { withFreshLabel } from "@/lib/consent/seat-label";
 import type { ConsentRecord } from "@/lib/types";
 
 /**
@@ -37,22 +37,16 @@ export async function openRecord(args: {
 }): Promise<string> {
   await ensureNoticeVersion();
 
-  // The code is random and the label is unique per adult, so a collision is
-  // rare and a fresh code settles it.
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const { rows } = await consentPool().query<{ id: string }>(
-        `insert into consent.consent_records
-           (owner_user_id, notice_version, notice_acknowledged_at, seat_label, state)
-         values ($1, $2, $3, $4, 'notice_acknowledged')
-         returning id`,
-        [args.ownerUserId, NOTICE.version, args.acknowledgedAt, newSeatLabel(args.labelWord)],
-      );
-      return rows[0].id;
-    } catch (err) {
-      if ((err as { code?: string }).code !== "23505" || attempt >= 4) throw err;
-    }
-  }
+  return withFreshLabel(args.labelWord, async (label) => {
+    const { rows } = await consentPool().query<{ id: string }>(
+      `insert into consent.consent_records
+         (owner_user_id, notice_version, notice_acknowledged_at, seat_label, state)
+       values ($1, $2, $3, $4, 'notice_acknowledged')
+       returning id`,
+      [args.ownerUserId, NOTICE.version, args.acknowledgedAt, label],
+    );
+    return rows[0].id;
+  });
 }
 
 /**

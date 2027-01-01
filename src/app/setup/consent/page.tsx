@@ -50,7 +50,7 @@ export default async function ConsentPage({
 
       <Card className="mt-8">
         <p className="text-sm leading-relaxed text-ink">
-          {consentStatement(record.seat_label)}
+          {consentStatement()}
         </p>
         <p className="mt-4 text-sm text-ink-soft">
           The licence is {price}, charged once. The charge is what verifies that a

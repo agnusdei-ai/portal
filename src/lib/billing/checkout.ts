@@ -10,7 +10,6 @@ import { consentStatement, NOTICE } from "@/lib/consent/notice";
  */
 export async function createConsentCheckout(args: {
   consentRecordId: string;
-  seatLabel: string;
   customerEmail: string;
   origin: string;
 }) {
@@ -20,25 +19,25 @@ export async function createConsentCheckout(args: {
     line_items: [
       {
         // Load-bearing: one seat per transaction. Consent is per child, so a
-        // higher quantity takes several children's consent in one charge naming
-        // one of them, and a bulk or gift path breaks it outright
-        // (counsel-packet-40).
+        // higher quantity would take several children's consent in one charge,
+        // and a bulk or gift path breaks it outright (counsel-packet-40).
         quantity: 1,
         price_data: {
           currency: SEAT_CURRENCY,
           unit_amount: SEAT_PRICE_MINOR,
           product_data: {
-            name: `Locuto household licence, seat ${args.seatLabel}`,
+            name: "Locuto household licence, one seat",
             description:
               "One seat. Completing this purchase is your parental consent for this account.",
           },
         },
       },
     ],
-    // Load-bearing: the consent statement is on the purchase screen itself, and
-    // the line item above names the seat (parental-consent.md §3).
+    // Load-bearing: the consent statement is on the purchase screen itself
+    // (parental-consent.md §3). It carries no seat label: the processor and its
+    // receipts are operator-readable, and the label is parent-only.
     custom_text: {
-      submit: { message: consentStatement(args.seatLabel) },
+      submit: { message: consentStatement() },
     },
     // The processor holds an opaque id only; the retained record is ours.
     metadata: {
