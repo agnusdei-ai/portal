@@ -102,7 +102,7 @@ export default async function InboxPage() {
   const supabase = await createClient();
 
   // No account or listing filter here on purpose: "reply visible to the
-  // two parties" (0001_zones.sql) is the whole permission system, and
+  // two parties" (0001_baseline.sql) is the whole permission system, and
   // duplicating it in the application would be a second check to drift. What
   // RLS returns — the reader's own replies plus replies to the reader's
   // listings, and nothing else — is exactly what renders.

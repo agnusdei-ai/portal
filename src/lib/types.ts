@@ -109,7 +109,7 @@ export type CoopListing = {
   meeting_day: string | null;
   enquiry_ref: string;
   is_listed: boolean;
-  // 0005_coop_geo.sql — coarse, director-published meeting areas; never a
+  // 0001_baseline.sql — coarse, director-published meeting areas; never a
   // street address or postcode (docs/portal.md §7).
   meeting_area_lat: number | null;
   meeting_area_lng: number | null;
@@ -227,7 +227,7 @@ export type PaymentDispute = {
 };
 
 /**
- * The persona checklist (0007_onboarding.sql). The account's persona choice
+ * The persona checklist (0001_baseline.sql). The account's persona choice
  * and the ids of self-markable steps it marked done; every derived step's
  * state is read from its own table at render time and never stored here.
  */
