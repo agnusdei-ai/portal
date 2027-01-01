@@ -147,6 +147,8 @@ export type ListingReport = {
   created_at: string;
 };
 
+export type ReplyThreadKeep = { thread_id: string; account_id: string };
+
 export type Bookmark = {
   id: string;
   account_id: string;
@@ -290,6 +292,7 @@ export interface Database {
         ListingReport,
         [FK<"listing_id", "listings">, FK<"reported_by", "accounts">]
       >;
+      reply_thread_keeps: Table<ReplyThreadKeep, [FK<"account_id", "accounts">]>;
       bookmarks: Table<Bookmark, [FK<"account_id", "accounts">]>;
       permitted_axes: Table<PermittedAxis>;
       account_participants: Table<AccountParticipant, [FK<"account_id", "accounts">]>;

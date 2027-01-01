@@ -10,10 +10,14 @@ create table public.reply_thread_keeps (
 );
 
 -- Written only through keep_my_thread, so no account can mark keep for another.
+-- An account reads only its own keeps, enough to show its own button state.
 -- A keep cascades away with the thread's first reply, so a one-sided keep never
 -- outlives the thread it was about.
 alter table public.reply_thread_keeps enable row level security;
 revoke all on public.reply_thread_keeps from anon, authenticated;
+grant select on public.reply_thread_keeps to authenticated;
+create policy reply_thread_keeps_own on public.reply_thread_keeps
+  for select to authenticated using (account_id = current_account_id());
 
 create function public.keep_my_thread(target uuid, keep boolean default true)
 returns void
@@ -49,7 +53,9 @@ $$;
 revoke all on function public.keep_my_thread(uuid, boolean) from public, anon;
 grant execute on function public.keep_my_thread(uuid, boolean) to authenticated;
 
--- Returns how many replies it deleted. Run by the scheduled job only.
+-- A thread expires by its newest reply, so a live conversation is never cut in
+-- half: the root stays while anyone is still writing. Returns how many replies
+-- it deleted. Run by the scheduled job only.
 create function public.purge_expired_replies()
 returns integer
 language sql
@@ -57,11 +63,14 @@ security definer
 set search_path = public
 as $$
   with purged as (
-    delete from public.listing_replies r
-    where r.created_at < now() - interval '12 months'
-      and (
-        select count(*) from public.reply_thread_keeps k where k.thread_id = r.thread_id
-      ) < 2
+    delete from public.listing_replies
+    where thread_id in (
+      select r.thread_id
+      from public.listing_replies r
+      group by r.thread_id
+      having max(r.created_at) < now() - interval '12 months'
+        and (select count(*) from public.reply_thread_keeps k where k.thread_id = r.thread_id) < 2
+    )
     returning 1
   )
   select count(*)::integer from purged;

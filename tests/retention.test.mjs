@@ -75,14 +75,21 @@ test(
     const old = thread("old");
     const keptBoth = thread("keptboth");
     const keptOne = thread("keptone");
+    const mixedRoot = () => psql(`select id from public.listing_replies where body = 'question mixed';`).trim();
     thread("recent");
+    thread("mixed");
     age("old", "13 months");
     age("keptboth", "13 months");
     age("keptone", "13 months");
     age("recent", "11 months");
+    // An old root with a reply from yesterday is a live conversation.
+    psql(`update public.listing_replies set created_at = now() - interval '13 months' where body = 'question mixed';
+          update public.listing_replies set created_at = now() - interval '1 day' where body = 'answer mixed';`);
 
     asUser(USER_BUYER, `select public.keep_my_thread('${keptBoth.root}');`);
     asUser(USER_SELLER, `select public.keep_my_thread('${keptBoth.root}');`);
+    // Keeping twice is still one keep: the listing author never kept this thread.
+    asUser(USER_BUYER, `select public.keep_my_thread('${keptOne.root}');`);
     asUser(USER_BUYER, `select public.keep_my_thread('${keptOne.root}');`);
 
     await t.test("only a party to a thread can keep it", () => {
@@ -100,15 +107,17 @@ test(
         assert.match(failure(USER_SELLER, `select public.${fn}();`), /permission denied/);
         assert.throws(() => psql(`set role anon; select public.${fn}();`), /permission denied/);
       }
-      assert.equal(bodies().length, 8, "nothing may have been purged");
+      assert.equal(bodies().length, 10, "nothing may have been purged");
     });
 
-    await t.test("old and one-sided threads go, both-kept and recent stay, and the count is returned", () => {
+    await t.test("old and one-sided threads go; both-kept, recent, and old-root-with-new-reply stay", () => {
       assert.equal(asService(`select public.purge_expired_replies();`), "4");
       assert.deepEqual(bodies(), [
         "answer keptboth",
+        "answer mixed",
         "answer recent",
         "question keptboth",
+        "question mixed",
         "question recent",
       ]);
       assert.equal(asService(`select public.purge_expired_replies();`), "0");
@@ -122,6 +131,19 @@ test(
       asUser(USER_SELLER, `select public.keep_my_thread('${keptBoth.root}', false);`);
       assert.equal(asService(`select public.purge_expired_replies();`), "2");
       assert.equal(psql(`select count(*) from public.reply_thread_keeps;`).trim(), "0");
+      assert.deepEqual(bodies(), ["answer mixed", "answer recent", "question mixed", "question recent"]);
+    });
+
+    await t.test("an account reads only its own keeps", () => {
+      asUser(USER_BUYER, `select public.keep_my_thread('${mixedRoot()}');`);
+      assert.equal(asUser(USER_BUYER, `select count(*) from public.reply_thread_keeps;`).trim(), "1");
+      assert.equal(asUser(USER_SELLER, `select count(*) from public.reply_thread_keeps;`).trim(), "0");
+      asUser(USER_BUYER, `select public.keep_my_thread('${mixedRoot()}', false);`);
+    });
+
+    await t.test("once the newest reply passes 12 months, the whole thread goes", () => {
+      psql(`update public.listing_replies set created_at = now() - interval '12 months 1 day' where body = 'answer mixed';`);
+      assert.equal(asService(`select public.purge_expired_replies();`), "2");
       assert.deepEqual(bodies(), ["answer recent", "question recent"]);
     });
 
@@ -168,4 +190,32 @@ test("the retention route refuses a bad secret and logs counts only", async (t) 
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), { listingsExpired: 3, repliesPurged: 7 });
   assert.deepEqual(logged, ["retention job: 3 listings expired, 7 replies purged"]);
+});
+
+test("a failed purge step still logs the count from the step that succeeded", async (t) => {
+  const stub = createServer((req, res) => {
+    const expire = req.url.endsWith("expire_listings");
+    res.statusCode = expire ? 200 : 500;
+    res.setHeader("content-type", "application/json");
+    res.end(expire ? "3" : JSON.stringify({ code: "XX000", message: "boom" }));
+  });
+  await new Promise((r) => stub.listen(0, "127.0.0.1", r));
+  t.after(() => stub.close());
+
+  process.env.NEXT_PUBLIC_SUPABASE_URL = `http://127.0.0.1:${stub.address().port}`;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-key";
+  process.env.JOBS_SECRET = "test-jobs-secret";
+  const { POST } = await import("@/app/api/jobs/retention/route");
+
+  const logged = [];
+  const err = console.error;
+  console.error = (...args) => logged.push(args.join(" "));
+  t.after(() => Object.assign(console, { error: err }));
+
+  const res = await POST(new Request("http://localhost/api/jobs/retention", {
+    method: "POST",
+    headers: { "x-jobs-secret": "test-jobs-secret" },
+  }));
+  assert.equal(res.status, 500);
+  assert.deepEqual(logged, ["retention job failed: 3 listings expired, XX000"]);
 });

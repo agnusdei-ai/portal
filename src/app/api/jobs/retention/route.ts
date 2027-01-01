@@ -5,8 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 
 /**
- * The daily retention job: expire listings, then purge replies past 12 months
- * that both parties have not kept. Called by the host's scheduler with a shared
+ * The daily retention job: expire listings, then purge threads whose newest reply is
+ * past 12 months and that both parties have not kept. Called by the host's scheduler with a shared
  * secret. It logs counts only, because the rows it touches are message bodies
  * and account ids.
  */
@@ -21,11 +21,11 @@ export async function POST(req: NextRequest) {
 
   const db = createServiceClient();
   const expired = await db.rpc("expire_listings");
-  const purged = await db.rpc("purge_expired_replies");
+  const purged = expired.error ? null : await db.rpc("purge_expired_replies");
 
-  if (expired.error || purged.error) {
+  if (!purged || purged.error) {
     console.error(
-      `retention job failed: ${expired.error?.code ?? "ok"} ${purged.error?.code ?? "ok"}`,
+      `retention job failed: ${expired.data ?? 0} listings expired, ${expired.error?.code ?? purged?.error?.code ?? "unknown"}`,
     );
     return NextResponse.json({ error: "job failed" }, { status: 500 });
   }
