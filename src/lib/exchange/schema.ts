@@ -26,6 +26,24 @@ export const CATEGORIES: { value: ListingCategory; label: string; blurb: string 
 ];
 
 /**
+ * Every rule below runs on the text as a reader would see it, not as it was
+ * typed. NFKC folds fullwidth and styled letters, invisible and bidi format
+ * characters and combining marks are removed, and a short table maps the
+ * Cyrillic and Greek letters that pass for Latin ones. The stored text is left
+ * as submitted; only the screening copy is normalized.
+ */
+const LOOKALIKE_FROM = "аеорсхуіјѕһԁԛԝӏАВЕКМНОРСТХУІЈЅΑΒΕΖΗΙΚΜΝΟΡΤΥΧαοινρκυɑı";
+const LOOKALIKE_TO = "aeopcxyijshdqwlABEKMHOPCTXYIJSABEZHIKMNOPTYXaoivpkuai";
+const LOOKALIKE = new Map([...LOOKALIKE_FROM].map((c, i) => [c, LOOKALIKE_TO[i]]));
+
+export function normalizeForScreening(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(/[\p{Cf}\p{Mn}]/gu, "")
+    .replace(/[^\x00-\x7f]/g, (c) => LOOKALIKE.get(c) ?? c);
+}
+
+/**
  * Contact details in listing text.
  *
  * docs/portal.md §7 prohibits free-text contact details of any kind, because
@@ -139,7 +157,8 @@ const CRYPTO_SOLICITATION: { pattern: RegExp; label: string }[] = [
  * actions can classify a refused submission for the abuse record without
  * re-deriving why it was refused.
  */
-export function findCryptoSolicitation(text: string): string | null {
+export function findCryptoSolicitation(raw: string): string | null {
+  const text = normalizeForScreening(raw);
   for (const { pattern, label } of CRYPTO_SOLICITATION) {
     if (pattern.test(text)) {
       return `This looks like ${label}. The exchange carries no payment — cryptocurrency dealing and steering to payment apps outside the platform are not allowed here, and a listing or reply that does it is refused. If this is a mistake, rephrase it without the payment detail.`;
@@ -148,7 +167,76 @@ export function findCryptoSolicitation(text: string): string | null {
   return null;
 }
 
-export function findProhibitedContent(text: string): string | null {
+/**
+ * What docs/portal.md §7 and the admission policy keep off the board: services
+ * the exchange does not arrange, children's details, rosters, and anything that
+ * lets a poster be recognized from one post to the next. Each list is a guard
+ * rail for ordinary phrasing. Classes run by an organization are allowed, so
+ * "tutoring" alone is not refused, only the private service.
+ */
+const CHILD_WORD = String.raw`(?:son|daughter|child|children|kids?|boys?|girls?|twins?|grader)`;
+const SINGULAR_CHILD = String.raw`(?:son|daughter|child|kid|boy|girl)`;
+const NUM = String.raw`(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)`;
+const ORDINAL = String.raw`(?:\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)`;
+const AGE = String.raw`${NUM}[\s-]?(?:(?:years?|yrs?)[\s-]?old|y\/?o)\b`;
+// Words that follow "my son" in ordinary sentences. Anything else after a
+// singular child word, in any case, is read as a name.
+const NOT_A_NAME = String.raw`(?:\w+(?:ed|ing|ly|s)|is|has|was|will|and|who|can|could|would|should|may|also|still|just|never|always|really|very|so|to|in|at|for|of|on|with|the|a|an|his|her|that|which|are|did|do|had|read|outgrew|outgrown|grew|wrote|took|got|went|made|saw|came|gave|found|left|kept|ran|said|used|loves|love|likes|like|enjoy|need|needs|use|hated|hate|learn|learns)`;
+const CHILD_MESSAGE =
+  "This looks like it names a child or gives a child's age or grade. Leave children's names, ages, and grades out, and describe the material or the class instead.";
+const CONTENT_RULES: { pattern: RegExp; message: string }[] = [
+  {
+    pattern:
+      /\b(?:private\s+tutor(?:s|ing)?|(?:one|1)[\s-]on[\s-](?:one|1)\s+tutor(?:s|ing)?|tutor(?:ing)?\s+(?:services?|sessions?|available|for\s+hire)|(?:will|can|i)\s+tutor|child\s?care|babysit\w*|nann(?:y|ies)|after[\s-]?school\s+care|car\s?pool\w*|ride\s?shar\w*|rides?\s+(?:to|for|available)|(?:will|can)\s+(?:drive|transport)\b|transport(?:ation)?\s+(?:for|service)|(?:supervis\w+|watch(?:ing)?|look(?:ing)?\s+after)\s+(?:your|the|my)\s+(?:kids?|child(?:ren)?))/i,
+    message:
+      "This looks like private tutoring, childcare, transport, or supervision. The exchange does not arrange those, so a listing or reply for them is refused. Materials, co-op openings, and classes run by an organization are welcome.",
+  },
+  {
+    // Best effort; the attestation is the control. A child is named when my or
+    // our plus a child word is followed by a capitalized name, a bracketed name,
+    // or (singular child word only) a lowercase word that is not ordinary
+    // wording. A child is aged when an age or an ordinal grade is tied to my or
+    // our, or to a child word. "7th grade" or "Grades 4-6" describing a book,
+    // with neither tie, is curriculum text and passes.
+    pattern: new RegExp(
+      String.raw`\b(?:[Mm]y|[Oo]ur)\s+${CHILD_WORD}\s*,?\s+(?:is\s+|named\s+|called\s+)?(?!(?:is|has|was|will|and|who|loves|needs|outgrew|outgrown|used|finished|are)\b)[A-Z][a-z]+` +
+        String.raw`|\b(?:my|our)\s+${CHILD_WORD}\s*[(\[]\s*[A-Za-z]+`,
+    ),
+    message: CHILD_MESSAGE,
+  },
+  {
+    pattern: new RegExp(
+      String.raw`\b(?:my|our)\s+${SINGULAR_CHILD}\s*,?\s+(?:named\s+|called\s+)?(?!${NOT_A_NAME}\b)[a-z]{2,}\b`,
+    ),
+    message: CHILD_MESSAGE,
+  },
+  {
+    pattern: new RegExp(
+      String.raw`\b(?:my|our)\s+(?:${AGE}|${ORDINAL}[\s-]?grader\b)` +
+        String.raw`|\b${AGE}\s+${CHILD_WORD}\b` +
+        String.raw`|\b(?:my|our)\s+${CHILD_WORD}\b[^.?!]{0,40}\b(?:(?:is|are|turns|aged?)\s+\d{1,2}\b|${AGE}|${ORDINAL}[\s-]?grad(?:e|er)\b|grade\s+\d{1,2}\b|in\s+kindergarten)`,
+      "i",
+    ),
+    message: CHILD_MESSAGE,
+  },
+  {
+    pattern:
+      /\b(?:rosters?|enrol(?:l)?ment\s+list|(?:list|names?)\s+of\s+(?:the\s+)?(?:students|children|kids|families|members))\b/i,
+    message:
+      "This looks like a roster or a list of children or families. The exchange never publishes one. Say how many openings a co-op has instead.",
+  },
+  {
+    // Handles and explicit contact-me phrasing only. "Also known as", "alias"
+    // in a math sense, and "post as a group" are ordinary words and pass.
+    pattern:
+      /(?:^|[\s(])@\w{2,}|\b(?:(?:my\s+)?(?:user\s?name|screen\s?name|gamertag|alias|nick\s?name)\s*(?:is|:)|(?:find|follow|add)\s+me\s+(?:as|on)\b|(?:message|dm|pm|text|contact|reach)\s+me\s+(?:on|via|through)\s+(?:insta(?:gram)?|facebook|fb|telegram|whatsapp|signal|discord|snap(?:chat)?|kik|tiktok|twitter|skype|wechat|messenger|line)\b|my\s+(?:other|previous|earlier|usual)\s+(?:listings?|posts?))/i,
+    message:
+      "This looks like a username or a name to recognize you by. Posts here carry no handle, so leave it out.",
+  },
+];
+
+export function findProhibitedContent(raw: string): string | null {
+  const text = normalizeForScreening(raw);
   for (const { pattern, label } of CONTACT_PATTERNS) {
     if (pattern.test(text)) {
       return `This looks like it contains ${label}. Replies come through the exchange, so a listing never needs contact details, and publishing them would identify you to everyone reading.`;
@@ -157,7 +245,9 @@ export function findProhibitedContent(text: string): string | null {
   if (STREET_ADDRESS.test(text)) {
     return "This looks like it contains a street address. Listings carry a region only, and you arrange where to meet privately once someone replies.";
   }
-  return findCryptoSolicitation(text);
+  const crypto = findCryptoSolicitation(text);
+  if (crypto) return crypto;
+  return CONTENT_RULES.find(({ pattern }) => pattern.test(text))?.message ?? null;
 }
 
 const noProhibited = (field: string) =>
@@ -197,7 +287,7 @@ export const listingSchema = z
     }),
   })
   .superRefine((value, ctx) => {
-    for (const field of ["title", "body"] as const) {
+    for (const field of ["title", "body", "region"] as const) {
       const problem = findProhibitedContent(value[field]);
       if (problem) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem, path: [field] });
