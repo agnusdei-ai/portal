@@ -17,7 +17,7 @@ test('"use server" files export only async functions and types', () => {
   const bad = [];
   for (const file of sources("src")) {
     const text = readFileSync(file, "utf8");
-    if (!/^\s*(\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use server["']/.test(text)) continue;
+    if (!/^["']use server["']/m.test(text)) continue;
     for (const line of text.split("\n")) {
       if (/^export\s+(?!async\s+function\b|type\b|interface\b)/.test(line)) bad.push(`${file}: ${line.trim()}`);
     }
