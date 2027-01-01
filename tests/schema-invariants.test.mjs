@@ -371,6 +371,8 @@ test("migrations create only the allowlisted tables", () => {
     "verification_attestations", "bookmarks", "abuse_events",
     // 0007 — the persona checklist: a persona choice and self-marks; no PII
     "onboarding_checklists",
+    // 0012, the operator read audit: ids, ticket, target, timestamp; no body
+    "operator_reads",
   ]);
   const created = [...[...migrationSql.values()].join("\n").matchAll(
     /create table (?:if not exists )?(?:public\.|consent\.)?(\w+)/g,

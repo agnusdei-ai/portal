@@ -308,6 +308,7 @@ export interface Database {
     };
     Functions: {
       close_my_listings: { Args: { target?: string | null }; Returns: number };
+      operator_read_reply: { Args: { reply_id: string; ticket: string }; Returns: string };
     };
     Enums: {
       seat_state: SeatState;
