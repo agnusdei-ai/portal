@@ -217,8 +217,7 @@ remaining decisions and follow-up changes.
 ```bash
 npm install
 cp .env.example .env.local
-psql "$DATABASE_URL" -f supabase/migrations/0001_zones.sql
-psql "$DATABASE_URL" -f supabase/migrations/0002_participants.sql
+psql "$DATABASE_URL" -f supabase/migrations/0001_baseline.sql
 psql "$DATABASE_URL" -f supabase/seed.sql
 npm run dev
 ```
@@ -259,8 +258,7 @@ src/
     exchange/          axes, listing rules, waiver, actions
     db.ts              direct Postgres, for the consent schema only
 supabase/
-  migrations/0001_zones.sql
-  migrations/0002_participants.sql
+  migrations/0001_baseline.sql
 tests/                 the invariants that keep the prohibitions structural
 ```
 

@@ -1,5 +1,5 @@
 /**
- * Hand-maintained mirror of supabase/migrations/0001_zones.sql.
+ * Hand-maintained mirror of supabase/migrations/0001_baseline.sql.
  *
  * Row types must stay `type` aliases rather than `interface`. An interface has
  * no implicit index signature, so it silently fails supabase-js's GenericSchema
@@ -240,7 +240,7 @@ export type OnboardingChecklist = {
 
 /**
  * The outcome of the Socure ID+ / DocV evaluation — an attestation, never an
- * identity. 0003_verification.sql is the source of truth for the column
+ * identity. 0001_baseline.sql is the source of truth for the column
  * allowlist; tests/schema-invariants.test.mjs fails if this row ever gains a
  * column that could hold a name, birthdate, address, document image or number.
  */
