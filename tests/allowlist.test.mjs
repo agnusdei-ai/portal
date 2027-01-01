@@ -20,7 +20,8 @@ const ready = probe();
 const ALLOWED = {
   listings: "id category title body state_code region posted_by_account posted_as state expires_at created_at",
   listing_replies: "id listing_id from_account body created_at thread_id",
-  listing_reports: "id listing_id reported_by reason resolved_at created_at",
+  // reply_id and on_reply (0010): which reply a report is about; an id and a flag, no content.
+  listing_reports: "id listing_id reply_id on_reply reported_by reason resolved_at created_at",
   coop_listings:
     "id slug name state_code region description meeting_day enquiry_ref is_listed created_at " +
     "meeting_area_lat meeting_area_lng meeting_area_radius_mi",

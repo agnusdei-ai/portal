@@ -61,6 +61,9 @@ jobs:
       - name: Build
         if: ${{ !cancelled() }}
         run: npm run build
+        env:
+          # Synthetic value: the build checks the URL's shape and compiles it into the CSP.
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
 
       - name: Secret scan
         if: ${{ !cancelled() }}

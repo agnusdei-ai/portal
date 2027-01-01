@@ -189,7 +189,7 @@ test("the retention route refuses a bad secret and logs counts only", async (t) 
   const ok = await call("test-jobs-secret");
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), { listingsExpired: 3, repliesPurged: 7 });
-  assert.deepEqual(logged, ["retention job: 3 listings expired, 7 replies purged"]);
+  assert.deepEqual(logged, ["retention job: 3 listings expired, 7 messages purged"]);
 });
 
 test("a failed purge step still logs the count from the step that succeeded", async (t) => {
@@ -217,5 +217,5 @@ test("a failed purge step still logs the count from the step that succeeded", as
     headers: { "x-jobs-secret": "test-jobs-secret" },
   }));
   assert.equal(res.status, 500);
-  assert.deepEqual(logged, ["retention job failed: 3 listings expired, XX000"]);
+  assert.deepEqual(logged, ["retention job failed: 3 listings expired, code XX000"]);
 });

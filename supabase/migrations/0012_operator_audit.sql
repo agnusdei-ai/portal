@@ -11,6 +11,8 @@ create table public.operator_tickets (
   id uuid primary key default gen_random_uuid(),
   ref text not null unique check (ref ~ '^[A-Z]{2,8}-[0-9]{1,8}$'),
   opened_by uuid not null,
+  -- A ticket covers one reply. One ref cannot authorize reads of unrelated replies.
+  reply_id uuid not null,
   created_at timestamptz not null default now()
 );
 
@@ -83,14 +85,21 @@ begin
     raise exception 'no such reply';
   end if;
 
-  -- Amendment 1, 4.5: reported items and defined support cases only.
+  -- Amendment 1, 4.5: reported items and defined support cases only. A report
+  -- counts when it is about this reply, is still open, and was not filed by the
+  -- operator. A ticket counts when it names this reply.
   if not exists (
-       select 1 from public.listing_replies r
-       join public.listing_reports p on p.listing_id = r.listing_id
-       where r.id = reply_id
+       select 1 from public.listing_reports p
+       where p.reply_id = operator_read_reply.reply_id
+         and p.resolved_at is null
+         and p.reported_by is not null
+         and p.reported_by <> operator
      )
-     and not exists (select 1 from public.operator_tickets t where t.ref = ticket) then
-    raise exception 'no report or registered ticket covers this reply';
+     and not exists (
+       select 1 from public.operator_tickets t
+       where t.ref = ticket and t.reply_id = operator_read_reply.reply_id
+     ) then
+    raise exception 'no open report or registered ticket covers this reply';
   end if;
 
   -- The ticket's format is the table's check; a bad one fails the insert and

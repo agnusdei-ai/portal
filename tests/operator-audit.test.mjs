@@ -48,8 +48,7 @@ test(
        insert into public.communication_waivers (account_id, version, sha256) values
          ('${SELLER}', 'test', decode('00', 'hex')), ('${BUYER}', 'test', decode('00', 'hex')),
          ('${OP_ACCT}', 'test', decode('00', 'hex'));
-       insert into public.account_participants (account_id, class) values ('${OP_ACCT}', 'parent');
-       insert into public.operator_tickets (ref, opened_by) values ('SUP-1042', '${OP_ACCT}');`,
+       insert into public.account_participants (account_id, class) values ('${OP_ACCT}', 'parent');`,
     );
     const L = asUser(
       USER_SELLER,
@@ -63,6 +62,7 @@ test(
        values ('${L}', public.current_account_id(), 'Is the kit still available?');`,
     );
     const R = psql(`select id from public.listing_replies;`).trim();
+    psql(`insert into public.operator_tickets (ref, opened_by, reply_id) values ('SUP-1042', '${OP_ACCT}', '${R}');`);
 
     // A reported listing with a reply, one the operator wrote, and one on the operator's listing.
     const newListing = (user, title) =>
@@ -80,16 +80,16 @@ test(
       ).trim();
     const L2 = newListing(USER_SELLER, "Reported kit");
     const R2 = reply(USER_BUYER, L2, "Reported thread body.");
-    psql(`insert into public.listing_reports (listing_id, reported_by, reason) values ('${L2}', '${BUYER}', 'spam');`);
+    const reportReply = (reply, by = BUYER) =>
+      psql(`insert into public.listing_reports (listing_id, reply_id, on_reply, reported_by, reason)
+            select listing_id, id, true, '${by}', 'spam' from public.listing_replies where id = '${reply}';`);
+    reportReply(R2);
     const OWN_L = newListing(USER_SELLER, "Other kit");
     const OWN_R = reply(USER_BUYER, OWN_L, "Unreported thread body.");
     const OP_R = reply(OP, OWN_L, "Operator wrote this.");
     const OP_L = newListing(OP, "Operator kit");
     const OP_LR = reply(USER_BUYER, OP_L, "Reply to the operator.");
-    for (const r of [OWN_R, OP_R, OP_LR]) {
-      psql(`insert into public.listing_reports (listing_id, reported_by, reason)
-            select listing_id, '${BUYER}', 'spam' from public.listing_replies where id = '${r}';`);
-    }
+    for (const r of [OWN_R, OP_R, OP_LR]) reportReply(r);
 
     await t.test("members cannot call it, and no audit row is written", () => {
       for (const user of [USER_SELLER, USER_BUYER]) {
@@ -112,7 +112,7 @@ test(
     });
 
     await t.test("an unreported reply needs a registered ticket, whatever its format", () => {
-      assert.throws(() => asLevel(OP, "aal2", read(R, "AAA-1")), /no report or registered ticket/);
+      assert.throws(() => asLevel(OP, "aal2", read(R, "AAA-1")), /no open report or registered ticket/);
       assert.equal(auditRows(), "0");
     });
 
@@ -149,12 +149,12 @@ test(
     });
 
     await t.test("only service_role touches tickets", () => {
-      asService("insert into public.operator_tickets (ref, opened_by) values ('SUP-2', gen_random_uuid());");
+      asService("insert into public.operator_tickets (ref, opened_by, reply_id) values ('SUP-2', gen_random_uuid(), gen_random_uuid());");
       for (const role of ["authenticated", "anon"]) {
         assert.throws(() => psql(`set role ${role}; select count(*) from public.operator_tickets;`), /permission denied/);
       }
       assert.throws(
-        () => asLevel(OP, "aal2", "insert into public.operator_tickets (ref, opened_by) values ('SUP-3', gen_random_uuid());"),
+        () => asLevel(OP, "aal2", "insert into public.operator_tickets (ref, opened_by, reply_id) values ('SUP-3', gen_random_uuid(), gen_random_uuid());"),
         /permission denied/,
       );
     });
@@ -185,6 +185,15 @@ test(
 
     await t.test("anon cannot call the function", () => {
       assert.throws(() => psql(`set role anon; ${read(R)}`), /permission denied/);
+    });
+
+    await t.test("a ticket covers only the reply it names, and the operator's own report opens nothing", () => {
+      const R3 = reply(USER_BUYER, L, "A second unreported reply.");
+      assert.throws(() => asLevel(OP, "aal2", read(R3, "SUP-1042")), /no open report or registered ticket/);
+      reportReply(R3, OP_ACCT);
+      assert.throws(() => asLevel(OP, "aal2", read(R3, "SUP-1042")), /no open report or registered ticket/);
+      psql(`update public.listing_reports set resolved_at = now() where reply_id = '${R2}';`);
+      assert.throws(() => asLevel(OP, "aal2", read(R2, "SUP-1042")), /no open report or registered ticket/);
     });
   },
 );

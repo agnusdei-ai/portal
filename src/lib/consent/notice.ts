@@ -14,7 +14,7 @@ import { documentHash, type ConsentDocument } from "@/lib/consent/document";
  * retains the version and hash in order to establish what a parent was actually
  * shown rather than what the current notice says.
  */
-const VERSION = "2027-01-01.1";
+const VERSION = "2027-01-01.2";
 
 const SECTIONS = [
   {
@@ -71,8 +71,9 @@ const LEAD =
  * `parental-consent.md`, and records that under the payment-card route it reads
  * as a confirmation accompanying the purchase rather than as a separate
  * ceremony. §3 of that document requires the purchase screen to state in terms
- * that completing the purchase constitutes consent, and to identify the child
- * account. The seat label does that without naming the child.
+ * that completing the purchase constitutes consent. The statement names the
+ * seat being set up and not the child; the private seat label stays with the
+ * parent and is never sent to the payment processor.
  */
 export function consentStatement(): string {
   return "Completing this purchase constitutes your parental consent to the creation of a Locuto account for the seat you are setting up, and to the collection described above.";

@@ -130,5 +130,13 @@ test(
         "3",
       );
     });
+
+    await t.test("on_reply must agree with reply_id, so the one-report-per-target indexes cannot be skipped", () => {
+      const mismatch = (reply, flag) =>
+        `insert into public.listing_reports (listing_id, reply_id, on_reply, reported_by, reason)
+         values ('${L}', ${reply}, ${flag}, public.current_account_id(), 'Mismatched flag');`;
+      assert.match(failure(USER_SELLER, mismatch("null", "true")), /row-level security/);
+      assert.match(failure(USER_SELLER, mismatch(`'${R}'`, "false")), /row-level security/);
+    });
   },
 );
