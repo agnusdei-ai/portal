@@ -33,7 +33,7 @@ test("entitlements are contract data, readable only by their account", { skip: r
     assert.equal(
       psql(`select column_name from information_schema.columns
             where table_name='entitlements' and column_default is not null order by 1;`).trim(),
-      "allow_faith_content\nstatus",
+      "allow_faith_content\nlearner_data_qualified\nstatus",
     );
     assert.equal(psql("select seat_cap is null from public.entitlements;").trim(), "t");
   });
