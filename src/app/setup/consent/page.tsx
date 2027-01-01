@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { createClient } from "@/lib/supabase/server";
 import { getRecord } from "@/lib/consent/record";
 import { consentStatement } from "@/lib/consent/notice";
 import { seatPrice } from "@/lib/billing/stripe";
@@ -16,8 +17,11 @@ export default async function ConsentPage({
   const recordId = (await cookies()).get("adx_consent_record")?.value;
   if (!recordId) redirect("/setup/notice");
 
+  const {
+    data: { user },
+  } = await (await createClient()).auth.getUser();
   const record = await getRecord(recordId);
-  if (!record) redirect("/setup/notice");
+  if (!record || record.owner_user_id !== user?.id) redirect("/setup/notice");
   if (record.state === "granted") redirect("/portal");
 
   const { unitAmount, currency } = await seatPrice();

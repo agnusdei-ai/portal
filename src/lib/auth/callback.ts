@@ -10,7 +10,7 @@
  * (absolute URLs, protocol-relative, empty) falls back to the portal.
  */
 export function safeNext(next: string | null | undefined): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/portal";
+  return next && next.startsWith("/") && !/^\/[\/\\]/.test(next) ? next : "/portal";
 }
 
 export function callbackTarget(args: {

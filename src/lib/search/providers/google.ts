@@ -34,10 +34,10 @@ export function createGoogleProvider(id: string, options: GoogleProviderOptions)
         throw new Error(`search provider ${id} returned ${response.status}`);
       }
 
-      const body = (await response.json()) as {
+      const data = (await response.json()) as {
         items?: { title?: string; link?: string; snippet?: string }[];
       };
-      return (body.items ?? []).flatMap((item) =>
+      return (data.items ?? []).flatMap((item) =>
         item.link && item.title
           ? [{ url: item.link, title: item.title, snippet: item.snippet ?? "", provider: id }]
           : [],

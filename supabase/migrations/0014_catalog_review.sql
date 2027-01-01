@@ -84,7 +84,7 @@ create policy "reviewers read candidates" on public.catalog_candidates
 -- The only path to publication. An agent runs as the service role with no
 -- signed-in user, so it can stage but never approve its own work.
 create function public.review_candidate(candidate uuid, approve boolean) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql strict security definer set search_path = public as $$
 declare
   c public.catalog_candidates;
 begin

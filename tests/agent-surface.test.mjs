@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { readStripped } from "./helpers.mjs";
 
@@ -19,8 +19,8 @@ function routes(dir) {
   });
 }
 
-function resolve(spec) {
-  const base = join("src", spec.slice(2));
+function resolve(spec, from) {
+  const base = spec.startsWith("@/") ? join("src", spec.slice(2)) : join(dirname(from), spec);
   return [".ts", ".tsx", "/index.ts"].map((ext) => base + ext).find(existsSync) ?? (existsSync(base) ? base : null);
 }
 
@@ -31,8 +31,8 @@ function closure(entry) {
     const text = readStripped(file);
     seen.set(file, text);
     // Type-only imports erase at build and carry no data.
-    for (const m of text.matchAll(/^(?!(?:import|export) type )[^\n]*from\s+"(@\/[^"]+)"/gm)) {
-      const next = resolve(m[1]);
+    for (const m of text.matchAll(/^(?!(?:import|export) type )[^\n]*from\s+"(@\/[^"]+|\.{1,2}\/[^"]+)"/gm)) {
+      const next = resolve(m[1], file);
       if (next) visit(next);
     }
   };

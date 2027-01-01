@@ -120,6 +120,7 @@ test("safeNext honors only in-app paths", () => {
   assert.equal(routing.safeNext(""), "/portal");
   assert.equal(routing.safeNext("https://evil.example"), "/portal");
   assert.equal(routing.safeNext("//evil.example"), "/portal");
+  assert.equal(routing.safeNext("/\\evil.example"), "/portal");
   assert.equal(routing.safeNext("javascript:alert(1)"), "/portal");
 });
 

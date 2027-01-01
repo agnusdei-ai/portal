@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
   // existence with nobody present to receive it, and the only places left to put
   // it are this table in plaintext or the processor's metadata, which is a third
   // party holding a credential to a household's own software. The parent mints
-  // it from an authenticated session instead; see src/lib/setup/licence-action.ts.
+  // it from an authenticated session instead; see src/lib/setup/actions.ts.
   const { data: seat, error } = await db
     .from("seats")
     .insert({ account_id: account.id, state: "active" })

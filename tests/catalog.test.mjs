@@ -66,6 +66,15 @@ test(
       assert.match(failure(REVIEWER, `select public.review_candidate('${CANDIDATE}', true);`) ?? "", /no staged candidate/);
     });
 
+    await t.test("a null decision neither rejects nor publishes", () => {
+      const third = "eeeeeeee-0000-0000-0000-000000000004";
+      stage(third, "https://example.test/third");
+      asUser(REVIEWER, `select public.review_candidate('${third}', null);`);
+      assert.match(psql(`select state from public.catalog_candidates where id = '${third}';`), /staged/);
+      assert.equal(psql("select count(*) from public.curricula;").trim(), "1");
+      asUser(REVIEWER, `select public.review_candidate('${third}', false);`);
+    });
+
     await t.test("a rejection publishes nothing and frees the link", () => {
       const second = "eeeeeeee-0000-0000-0000-000000000002";
       stage(second, "https://example.test/other");

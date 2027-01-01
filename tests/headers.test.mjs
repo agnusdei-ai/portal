@@ -52,3 +52,7 @@ test("the middleware applies both rules", () => {
   assert.match(mw, /request\.headers\.set\("Content-Security-Policy"/);
   assert.match(mw, /response\.headers\.set\("Content-Security-Policy"/);
 });
+
+test("the root layout renders per request, so every page can carry the nonce", () => {
+  assert.match(readStripped("src/app/layout.tsx"), /export const dynamic = "force-dynamic"/);
+});

@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 
 import "./globals.css";
 
+// A nonce reaches only HTML rendered per request; prerendered pages would ship
+// scripts the strict-dynamic policy blocks (middleware.ts).
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: {
     default: "Agnus Dei — homeschool resources and community",
