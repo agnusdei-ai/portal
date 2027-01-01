@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { createConsentCheckout } from "@/lib/billing/checkout";
-import { getRecord, openRecord } from "@/lib/consent/record";
+import { getRecord, openRecord, seatRefusal } from "@/lib/consent/record";
 import { mintLicenceToken } from "@/lib/licence";
 import { SEAT_WORD, seatLabel } from "@/lib/seat-label";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -69,6 +69,10 @@ export async function acknowledgeNotice(
 
   const user = await requireUser();
 
+  // Asked before the label is stored.
+  const refusal = await seatRefusal(user.id);
+  if (refusal) return { ok: false, error: refusal };
+
   const recordId = await openRecord({
     ownerUserId: user.id,
     seatLabel: seatLabel(parsed.data.seat_word),
@@ -108,6 +112,10 @@ export async function startConsentCheckout(
   if (record.state !== "notice_acknowledged") {
     return { ok: false, error: "This consent step has already been completed." };
   }
+
+  // Asked again before the charge: seats may have changed since the notice.
+  const refusal = await seatRefusal(user.id);
+  if (refusal) return { ok: false, error: refusal };
 
   const origin =
     process.env.NEXT_PUBLIC_SITE_URL ??

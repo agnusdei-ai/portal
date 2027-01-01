@@ -1,9 +1,9 @@
 import { Pool, type QueryResult, type QueryResultRow } from "pg";
 
 /**
- * Direct Postgres, for the `consent` schema only. Supabase does not expose that
- * schema through PostgREST, which is the separation parental-consent.md §4
- * requires; routing it through the SDK would undo it.
+ * Direct Postgres, for consent ceremony code. Supabase does not expose the
+ * `consent` schema through PostgREST, which is the separation
+ * parental-consent.md §4 requires; routing it through the SDK would undo it.
  */
 declare global {
   var __consentPool: Pool | undefined;

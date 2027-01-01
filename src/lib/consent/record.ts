@@ -19,6 +19,15 @@ export async function ensureNoticeVersion(): Promise<void> {
   );
 }
 
+/** Why this adult's contract allows no further seat, or null. */
+export async function seatRefusal(ownerUserId: string): Promise<string | null> {
+  const { rows } = await consentQuery<{ refusal: string | null }>(
+    `select public.seat_refusal(id) as refusal from public.accounts where owner_user_id = $1`,
+    [ownerUserId],
+  );
+  return rows[0]?.refusal ?? null;
+}
+
 /**
  * §2 step 4: the notice is presented in full, and acknowledged, before consent
  * is sought. The record is opened here in state `notice_acknowledged`, which is
