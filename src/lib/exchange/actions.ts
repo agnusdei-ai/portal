@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAal2 } from "@/lib/auth/enforcement";
 import { currentAccountId } from "@/lib/account";
 import {
-  EXCHANGE_IDLE,
   listingSchema,
   replySchema,
   type ExchangeActionState,
@@ -22,8 +21,6 @@ import type { ParticipantClass } from "@/lib/types";
 
 /** No more than this many listings from one account in twenty-four hours. */
 const DAILY_LISTING_LIMIT = 10;
-
-export { EXCHANGE_IDLE };
 
 /**
  * A crypto refusal is recorded as well as returned (spec art_ztdch8TP,

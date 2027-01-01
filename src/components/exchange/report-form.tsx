@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { EXCHANGE_IDLE, reportListing } from "@/lib/exchange/actions";
+import { reportListing } from "@/lib/exchange/actions";
+import { EXCHANGE_IDLE } from "@/lib/exchange/schema";
 import { POSTING_REMINDER } from "@/lib/exchange/schema";
 import { Alert, Button, Field, Textarea } from "@/components/ui";
 
