@@ -144,9 +144,24 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error || !seat) {
-    // Fail loudly rather than acknowledging. Stripe retries on a 500, and a
-    // charged parent without a seat is the one outcome that must not be kept
-    // quietly.
+    // The cap filled between checkout and this charge. A retry can never
+    // succeed, so refund (idempotent per charge) and refuse; the consent record
+    // must not stand as granted without a seat.
+    const { data: cap } = await db.rpc("seat_cap_hit", { acct: account.id });
+    if (cap !== null && cap !== undefined) {
+      await stripe().refunds.create(
+        { payment_intent: paymentIntentId },
+        { idempotencyKey: `seat-cap-${paymentIntentId}` },
+      );
+      await refuseConsent({
+        recordId: consentRecordId,
+        reason: "seat_cap_reached",
+        processorReference: paymentIntentId,
+      });
+      return NextResponse.json({ received: true, consent: "refused" });
+    }
+    // Any other failure: fail loudly. Stripe retries on a 500, and a charged
+    // parent without a seat must not be kept quietly.
     return NextResponse.json(
       { error: error?.message ?? "seat not issued" },
       { status: 500 },
@@ -185,7 +200,8 @@ async function handleDisputeOrRefund(event: Stripe.Event) {
   if (!paymentIntent) return NextResponse.json({ received: true });
 
   const record = await findByProcessorReference(paymentIntent);
-  if (!record) return NextResponse.json({ received: true });
+  // A refusal we issued refunds its own charge; that echo is not a dispute.
+  if (!record || record.state === "refused") return NextResponse.json({ received: true });
 
   const kind = event.type === "charge.dispute.created" ? "dispute" : "refund";
   const db = createServiceClient();

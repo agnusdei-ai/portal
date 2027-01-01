@@ -71,6 +71,12 @@ test(
       assert.equal(as(MOD, "aal2", `select body from public.operator_read_replies('${QUIET}', 'TICKET-1042');`), "Synthetic reply two.");
     });
 
+    await t.test("a resolved report no longer opens replies", () => {
+      psql(`update public.listing_reports set resolved_at = now() where listing_id = '${REPORTED}';`);
+      assert.match(refused(() => as(MOD, "aal2", `select * from public.operator_read_replies('${REPORTED}');`)) ?? "", /report on this listing or a support ticket/);
+      psql(`update public.listing_reports set resolved_at = null where listing_id = '${REPORTED}';`);
+    });
+
     await t.test("no multi-factor session or no moderator role, no read", () => {
       assert.match(refused(() => as(MOD, "aal1", `select * from public.operator_read_replies('${REPORTED}');`)) ?? "", /multi-factor/);
       assert.match(refused(() => as(USER_A, "aal2", `select * from public.operator_read_replies('${REPORTED}');`)) ?? "", /multi-factor/);
