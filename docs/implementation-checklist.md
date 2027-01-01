@@ -25,7 +25,7 @@
 | P03 | Product + safety | First-contact request: fixed interest types with no user-written message | No plaintext pre-chat sensitive material |
 | P04 | Safety + security | Request expiry, sender limits, decline/block and reporting policy | Verified actors only; abuse tests |
 | P05 | Security + identity vendor | Identity assurance: define liveness, synthetic-ID and impersonation detection, uniqueness, expiry, recheck, revocation and manual re-verification | Verified flag is evidence-backed and not permanently trusted by default |
-| P06 | Platform + security | Human-vs-machine separation: a machine cannot hold/reuse a member cookie; retire or redesign the existing agent API's direct session delegation | Agent access only via separately scoped, non-member permission |
+| P06 | Platform + security | Human-vs-machine separation: a machine cannot hold/reuse a member cookie; the session-delegating agent API is removed | Agent access only via separately scoped, non-member permission |
 | P07 | Product + security | Human-action approval and anti-automation measures for protected writes | Bots cannot act as Exchange participants even through scripts or proxy calls |
 | P08 | Legal + safety | Abuse reporting and message evidence for future E2EE | Reporting does not grant a hidden operator reader |
 | P09 | Legal + finance | Marketplace payments not supported in v1; later use reviewed processor | Consent/payment terms remain separate |
