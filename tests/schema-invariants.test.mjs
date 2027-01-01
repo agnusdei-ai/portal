@@ -375,6 +375,8 @@ test("migrations create only the allowlisted tables", () => {
     "entitlements",
     // 0014 — published-source catalog metadata awaiting human review
     "catalog_candidates",
+    // 0017 — who read which reply, and why; no content
+    "operator_reads",
   ]);
   const created = [...[...migrationSql.values()].join("\n").matchAll(
     /create table (?:if not exists )?(?:public\.|consent\.)?(\w+)/g,
