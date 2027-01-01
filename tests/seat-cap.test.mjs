@@ -10,7 +10,7 @@ const DB = "seat_cap_test";
 const CAPPED = "aaaaaaaa-0000-0000-0000-000000000000";
 const OPEN = "bbbbbbbb-0000-0000-0000-000000000000";
 const BARE = "cccccccc-0000-0000-0000-000000000000";
-const { psql, admin, ready, bootstrap } = dbHarness(DB);
+const { psql, admin, asUser, ready, bootstrap } = dbHarness(DB);
 
 const issue = (account) => psql(`insert into public.seats (account_id) values ('${account}') returning id;`).split("\n")[0];
 const refused = (fn) => {
@@ -48,6 +48,13 @@ test(
       psql(`update public.seats set state = 'revoked' where id = '${second}';`);
       issue(CAPPED);
       assert.match(refused(() => psql(`update public.seats set state = 'active' where id = '${second}';`)) ?? "", /seat cap/);
+    });
+
+    await t.test("checkout can ask, as the owner, whether the cap is hit", () => {
+      const hit = (uid, acct) => asUser(uid, `select coalesce(public.seat_cap_hit('${acct}')::text, 'room');`);
+      assert.match(hit("11111111-1111-1111-1111-111111111111", CAPPED), /^\s*2\s*$/m);
+      assert.match(hit("22222222-2222-2222-2222-222222222222", OPEN), /room/);
+      assert.match(hit("33333333-3333-3333-3333-333333333333", BARE), /room/);
     });
 
     await t.test("a null cap is unlimited enrolled seats", () => {

@@ -117,6 +117,16 @@ export async function startConsentCheckout(
     return { ok: false, error: "This consent step has already been completed." };
   }
 
+  // The trigger still holds the line; this is the message, before any charge.
+  const supabase = await createClient();
+  const { data: account } = await supabase.from("accounts").select("id").eq("owner_user_id", user.id).maybeSingle();
+  if (account) {
+    const { data: cap } = await supabase.rpc("seat_cap_hit", { acct: account.id });
+    if (cap !== null) {
+      return { ok: false, error: `Your contract's ${cap} seats are all in use. Ask your school or co-op to raise the cap.` };
+    }
+  }
+
   const origin =
     process.env.NEXT_PUBLIC_SITE_URL ??
     (await headers()).get("origin") ??
