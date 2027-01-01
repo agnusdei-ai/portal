@@ -80,8 +80,8 @@ export function dbHarness(db) {
     }
   }
 
-  /** Drop, create, stub (grants first), then every migration in order. */
-  function bootstrap() {
+  /** Drop, create, stub (grants first), then every migration in order, or only those before `before`. */
+  function bootstrap(before = "\uffff") {
     try {
       psql("postgres", `drop database if exists ${db} with (force)`);
     } catch {
@@ -89,7 +89,7 @@ export function dbHarness(db) {
     }
     psql("postgres", `create database ${db}`);
     psql(db, readFileSync("tests/fixtures/auth-stub.sql", "utf8"));
-    for (const file of readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort()) {
+    for (const file of readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql") && f < before).sort()) {
       psql(db, readFileSync(join("supabase/migrations", file), "utf8"));
     }
   }
