@@ -207,6 +207,9 @@ export const listingSchema = z
 
 export const replySchema = z.object({
   listing_id: z.string().uuid(),
+  // Only the listing's author sends one: the thread they are answering. Anyone
+  // else's reply is placed in their own thread by the database (0009).
+  thread_id: z.string().uuid().nullable(),
   body: noProhibited("body")
     .pipe(z.string().trim().min(1, "Write something.").max(2000)),
 });

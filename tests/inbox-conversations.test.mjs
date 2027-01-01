@@ -122,3 +122,19 @@ test("stamps render in a fixed locale and zone, or not at all", () => {
   assert.equal(formatStamp("2026-10-09T15:04:00Z"), "Oct 9, 3:04 PM");
   assert.equal(formatStamp(null), "");
 });
+
+test("each replier's thread is its own conversation, even on the same listing", () => {
+  const own = listing("listing-own", READER);
+  const a = { ...reply("r1", "listing-own", OTHER, "2026-10-02T10:00:00Z"), thread_id: "r1" };
+  const b = { ...reply("r2", "listing-own", "third", "2026-10-02T11:00:00Z"), thread_id: "r2" };
+  const answer = { ...reply("r3", "listing-own", READER, "2026-10-02T12:00:00Z"), thread_id: "r1" };
+
+  const conversations = buildConversations([a, b, answer], [own]);
+
+  assert.equal(conversations.length, 2, "two repliers, two threads");
+  const first = conversations.find((c) => c.threadId === "r1");
+  assert.deepEqual(first.replies.map((r) => r.id), ["r1", "r3"], "the author's answer joins that thread only");
+  assert.equal(first.listingId, "listing-own");
+  assert.equal(first.role, "owner_and_sender");
+  assert.equal(conversations.find((c) => c.threadId === "r2").replies.length, 1);
+});

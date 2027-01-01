@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/lib/exchange/schema";
 import { ReplyForm } from "@/components/exchange/reply-form";
-import { Card } from "@/components/ui";
+import { closeListing } from "@/lib/exchange/close-action";
+import { Button, ButtonLink, Card } from "@/components/ui";
 import type { ListingView } from "@/lib/types";
 
 export default async function ListingPage({
@@ -33,6 +34,28 @@ export default async function ListingPage({
         {listing.body}
       </p>
 
+      {listing.mine ? (
+        <Card className="mt-10">
+          <h2 className="font-medium">Your listing</h2>
+          <p className="mt-1 text-sm text-ink-soft">
+            Answer the people who wrote to you under Replies. Close the listing when
+            it is done. A closed listing is no longer shown and takes no more replies.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <ButtonLink href="/portal/inbox" variant="secondary">
+              Open your replies
+            </ButtonLink>
+            {listing.state === "active" ? (
+              <form action={closeListing}>
+                <input type="hidden" name="listing_id" value={listing.id} />
+                <Button type="submit" variant="secondary">
+                  Close this listing
+                </Button>
+              </form>
+            ) : null}
+          </div>
+        </Card>
+      ) : (
       <Card className="mt-10">
         <h2 className="font-medium">Ask about this listing</h2>
         <p className="mt-1 text-sm text-ink-soft">
@@ -50,6 +73,8 @@ export default async function ListingPage({
           )}
         </div>
       </Card>
+
+      )}
 
       <p className="mt-6 text-xs text-ink-faint">
         Expires {new Date(listing.expires_at).toLocaleDateString()}.

@@ -5,7 +5,14 @@ import { useActionState } from "react";
 import { EXCHANGE_IDLE, replyToListing } from "@/lib/exchange/actions";
 import { Alert, Button, Field, Textarea } from "@/components/ui";
 
-export function ReplyForm({ listingId }: { listingId: string }) {
+export function ReplyForm({
+  listingId,
+  threadId,
+}: {
+  listingId: string;
+  /** Set when the listing's author answers inside one replier's thread. */
+  threadId?: string;
+}) {
   const [state, formAction, pending] = useActionState(replyToListing, EXCHANGE_IDLE);
 
   if (state.ok) {
@@ -19,6 +26,7 @@ export function ReplyForm({ listingId }: { listingId: string }) {
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="listing_id" value={listingId} />
+      {threadId ? <input type="hidden" name="thread_id" value={threadId} /> : null}
       {state.error ? <Alert>{state.error}</Alert> : null}
       <Field label="Your reply" errors={state.fieldErrors?.body}>
         <Textarea

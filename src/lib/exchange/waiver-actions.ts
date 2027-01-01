@@ -96,12 +96,11 @@ export async function withdrawWaiver(): Promise<void> {
     .eq("account_id", account.id);
 
   // Their listings stop being shown. The rows stay, because a fraud
-  // investigation needs the record of what was posted. No author filter: the
-  // update policy (0001) already confines this to the caller's own rows.
-  await supabase
-    .from("listings")
-    .update({ state: "withdrawn" })
-    .eq("state", "active");
+  // investigation needs the record of what was posted. The function filters on
+  // the caller's own account (0009); the listings update policy also lets a
+  // moderator update every row, so an unfiltered update here would have
+  // withdrawn everyone's listings when a moderator withdrew their own waiver.
+  await supabase.rpc("close_my_listings");
 
   revalidatePath("/exchange", "layout");
   redirect("/portal");

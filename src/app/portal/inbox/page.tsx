@@ -57,7 +57,7 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
             <span className="font-medium text-ink">A listing no longer available</span>
           )}
           <UnreadBadge
-            conversationId={conversation.listingId}
+            conversationId={conversation.threadId}
             latestIncomingAt={conversation.latestIncomingAt}
             markRead
           />
@@ -76,7 +76,7 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
               >
                 <p className="whitespace-pre-wrap text-sm text-ink">{reply.body}</p>
                 <p className="mt-1 text-xs text-ink-faint">
-                  {mine ? "You" : "Other participant"} · {formatStamp(reply.created_at)}
+                  {mine ? "You" : conversation.listing?.mine ? "Replier" : "Listing author"} · {formatStamp(reply.created_at)}
                 </p>
               </li>
             );
@@ -84,7 +84,16 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
         </ul>
 
         <div className="mt-4 border-t border-rule pt-4">
-          <ReplyForm listingId={conversation.listingId} />
+          {conversation.listing?.state === "active" ? (
+            <ReplyForm
+              listingId={conversation.listingId}
+              threadId={conversation.listing.mine ? conversation.threadId : undefined}
+            />
+          ) : (
+            <p className="text-sm text-ink-faint">
+              This listing is closed or has expired, so it takes no more replies.
+            </p>
+          )}
         </div>
       </Card>
     </li>

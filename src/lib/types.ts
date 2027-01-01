@@ -127,6 +127,8 @@ export type ListingReply = {
   from_account: string;
   body: string;
   created_at: string;
+  /** The replier's private thread with the listing's author: the id of its first reply (0009). */
+  thread_id: string;
 };
 
 /**
@@ -304,7 +306,9 @@ export interface Database {
       listings_v: { Row: ListingView; Relationships: [] };
       listing_replies_v: { Row: ListingReplyView; Relationships: [] };
     };
-    Functions: { [_ in never]: never };
+    Functions: {
+      close_my_listings: { Args: { target?: string | null }; Returns: number };
+    };
     Enums: {
       seat_state: SeatState;
       portal_role: PortalRole;

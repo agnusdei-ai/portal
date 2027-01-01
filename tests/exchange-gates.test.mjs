@@ -66,3 +66,19 @@ test("report intake attributes the reporting account", () => {
     "reportListing must attribute its reports to the caller's account",
   );
 });
+
+test("closing a listing needs AAL2 and can only name the caller's own listing", () => {
+  const source = readFileSync("src/lib/exchange/close-action.ts", "utf8");
+  assert.ok(source.indexOf("requireAal2()") !== -1, "closeListing no longer requires an AAL2 session");
+  assert.ok(
+    source.includes('rpc("close_my_listings"'),
+    "closeListing must go through the database function that filters on the caller's own account",
+  );
+  assert.ok(!/\.from\("listings"\)/.test(source), "closeListing must not update listings directly");
+
+  const waiver = readFileSync("src/lib/exchange/waiver-actions.ts", "utf8");
+  assert.ok(
+    waiver.includes('rpc("close_my_listings")') && !/from\("listings"\)/.test(waiver),
+    "withdrawing the waiver must close only the caller's own listings, through the function",
+  );
+});

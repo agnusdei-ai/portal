@@ -143,6 +143,7 @@ export async function replyToListing(
 
   const parsed = replySchema.safeParse({
     listing_id: formData.get("listing_id"),
+    thread_id: formData.get("thread_id") || null,
     body: formData.get("body"),
   });
 
@@ -173,6 +174,7 @@ export async function replyToListing(
     listing_id: parsed.data.listing_id,
     from_account: accountId,
     body: parsed.data.body,
+    thread_id: parsed.data.thread_id ?? undefined,
   });
 
   if (error) return { ok: false, error: error.message };
