@@ -3,9 +3,21 @@ import assert from "node:assert/strict";
 
 import { dbHarness, loadModule } from "./helpers.mjs";
 
-const { likePattern, searchFilters, SEARCH_MAX_LENGTH } = await loadModule(
+const { likePattern, searchFilters, firstParam, SEARCH_MAX_LENGTH } = await loadModule(
   new URL("../src/lib/exchange/search.ts", import.meta.url),
 );
+
+test("a repeated q parameter (an array) uses the first value and never throws", () => {
+  assert.deepEqual(searchFilters(["saxon", "math"]), searchFilters("saxon"));
+  assert.deepEqual(searchFilters([]), []);
+  assert.deepEqual(searchFilters([undefined]), []);
+});
+
+test("firstParam takes the first of a repeated parameter", () => {
+  assert.equal(firstParam(["a", "b"]), "a");
+  assert.equal(firstParam("a"), "a");
+  assert.equal(firstParam(undefined), undefined);
+});
 
 test("an empty or blank query adds no filter", () => {
   assert.deepEqual(searchFilters(undefined), []);
@@ -70,5 +82,32 @@ test(
     assert.deepEqual(matches("a_b"), ["a_b kit"]);
     assert.deepEqual(matches("\\slash"), ["back\\slash set"]);
     assert.deepEqual(matches("%"), ["100% cotton apron"]);
+  },
+);
+
+// PostgREST unquotes a double-quoted filter value: a backslash escapes the
+// next character. Apply that to what searchFilters emits, then run the result
+// as Postgres sees it, so the quoting and the LIKE escaping are exercised
+// together. Only the unquoting is simulated; the server itself is not run.
+const unquote = (v) => v.slice(1, -1).replace(/\\(.)/g, "$1");
+
+test(
+  "the quoted filter value, unquoted, matches literal % and backslash in q",
+  { skip: ready() ? false : "no local postgres; set TEST_DATABASE_URL" },
+  () => {
+    const titles = ["100% cotton apron", "100 percent plan", "back\\slash set", "backslash set", 'say "hi", (ok)'];
+    const run = (q) => {
+      const [f] = searchFilters(q);
+      const pattern = unquote(f.match(/title\.ilike\.("(?:[^"\\]|\\.)*")/)[1]);
+      return psql(
+        `select t from unnest(array[${titles.map((t) => `'${t.replace(/'/g, "''")}'`).join(",")}]) t where t ilike '${pattern.replace(/'/g, "''")}' order by t;`,
+      )
+        .split("\n")
+        .filter(Boolean);
+    };
+    assert.deepEqual(run("100%"), ["100% cotton apron"]);
+    assert.deepEqual(run("%"), ["100% cotton apron"]);
+    assert.deepEqual(run("\\slash"), ["back\\slash set"]);
+    assert.deepEqual(run('"hi",'), ['say "hi", (ok)']);
   },
 );

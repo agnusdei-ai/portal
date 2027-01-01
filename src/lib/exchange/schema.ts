@@ -175,6 +175,13 @@ export function findCryptoSolicitation(raw: string): string | null {
  * "tutoring" alone is not refused, only the private service.
  */
 const CHILD_WORD = String.raw`(?:son|daughter|child|children|kids?|boys?|girls?|twins?|grader)`;
+const SINGULAR_CHILD = String.raw`(?:son|daughter|child|kid|boy|girl)`;
+const NUM = String.raw`(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)`;
+const ORDINAL = String.raw`(?:\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)`;
+const AGE = String.raw`${NUM}[\s-]?(?:(?:years?|yrs?)[\s-]?old|y\/?o)\b`;
+// Words that follow "my son" in ordinary sentences. Anything else after a
+// singular child word, in any case, is read as a name.
+const NOT_A_NAME = String.raw`(?:\w+(?:ed|ing|ly|s)|is|has|was|will|and|who|can|could|would|should|may|also|still|just|never|always|really|very|so|to|in|at|for|of|on|with|the|a|an|his|her|that|which|are|did|do|had|read|outgrew|outgrown|grew|wrote|took|got|went|made|saw|came|gave|found|left|kept|ran|said|used|loves|love|likes|like|enjoy|need|needs|use|hated|hate|learn|learns)`;
 const CHILD_MESSAGE =
   "This looks like it names a child or gives a child's age or grade. Leave children's names, ages, and grades out, and describe the material or the class instead.";
 const CONTENT_RULES: { pattern: RegExp; message: string }[] = [
@@ -185,31 +192,44 @@ const CONTENT_RULES: { pattern: RegExp; message: string }[] = [
       "This looks like private tutoring, childcare, transport, or supervision. The exchange does not arrange those, so a listing or reply for them is refused. Materials, co-op openings, and classes run by an organization are welcome.",
   },
   {
-    // A named child, or an age or grade tied to one. "Grades 4-6" describing a
-    // book is fine; "my daughter Emma" and "my 7 year old" are not.
+    // Best effort; the attestation is the control. A child is named when my or
+    // our plus a child word is followed by a capitalized name, a bracketed name,
+    // or (singular child word only) a lowercase word that is not ordinary
+    // wording. A child is aged when an age or an ordinal grade is tied to my or
+    // our, or to a child word. "7th grade" or "Grades 4-6" describing a book,
+    // with neither tie, is curriculum text and passes.
     pattern: new RegExp(
-      String.raw`\b(?:[Mm]y|[Oo]ur)\s+${CHILD_WORD}\s*,?\s+(?:is\s+|named\s+|called\s+)?(?!(?:is|has|was|will|and|who|loves|needs|outgrew|outgrown|used|finished|are)\b)[A-Z][a-z]+`,
+      String.raw`\b(?:[Mm]y|[Oo]ur)\s+${CHILD_WORD}\s*,?\s+(?:is\s+|named\s+|called\s+)?(?!(?:is|has|was|will|and|who|loves|needs|outgrew|outgrown|used|finished|are)\b)[A-Z][a-z]+` +
+        String.raw`|\b(?:my|our)\s+${CHILD_WORD}\s*[(\[]\s*[A-Za-z]+`,
     ),
     message: CHILD_MESSAGE,
   },
   {
     pattern: new RegExp(
-      String.raw`\b(?:my|our)\s+(?:\d{1,2}[\s-]?(?:years?|yrs?)[\s-]?old|\d{1,2}(?:st|nd|rd|th)[\s-]?grader)\b` +
-        String.raw`|\b\d{1,2}[\s-]?(?:years?|yrs?)[\s-]?old\s+${CHILD_WORD}\b` +
-        String.raw`|\b(?:my|our)\s+${CHILD_WORD}\b[^.?!]{0,40}\b(?:(?:is|are|turns|aged?)\s+\d{1,2}\b|\d{1,2}(?:st|nd|rd|th)[\s-]?grad(?:e|er)\b|grade\s+\d{1,2}\b|in\s+kindergarten)`,
+      String.raw`\b(?:my|our)\s+${SINGULAR_CHILD}\s*,?\s+(?:named\s+|called\s+)?(?!${NOT_A_NAME}\b)[a-z]{2,}\b`,
+    ),
+    message: CHILD_MESSAGE,
+  },
+  {
+    pattern: new RegExp(
+      String.raw`\b(?:my|our)\s+(?:${AGE}|${ORDINAL}[\s-]?grader\b)` +
+        String.raw`|\b${AGE}\s+${CHILD_WORD}\b` +
+        String.raw`|\b(?:my|our)\s+${CHILD_WORD}\b[^.?!]{0,40}\b(?:(?:is|are|turns|aged?)\s+\d{1,2}\b|${AGE}|${ORDINAL}[\s-]?grad(?:e|er)\b|grade\s+\d{1,2}\b|in\s+kindergarten)`,
       "i",
     ),
     message: CHILD_MESSAGE,
   },
   {
     pattern:
-      /\b(?:rosters?|class\s+list|student\s+list|enrol(?:l)?ment\s+list|attendance\s+sheet|(?:list|names?)\s+of\s+(?:the\s+)?(?:students|children|kids|families|members))\b/i,
+      /\b(?:rosters?|enrol(?:l)?ment\s+list|(?:list|names?)\s+of\s+(?:the\s+)?(?:students|children|kids|families|members))\b/i,
     message:
       "This looks like a roster or a list of children or families. The exchange never publishes one. Say how many openings a co-op has instead.",
   },
   {
+    // Handles and explicit contact-me phrasing only. "Also known as", "alias"
+    // in a math sense, and "post as a group" are ordinary words and pass.
     pattern:
-      /(?:^|[\s(])@\w{2,}|\b(?:user\s?name|screen\s?name|nick\s?name|alias|gamertag|a\.?k\.?a\.?|known\s+as|find\s+me\s+as|post(?:s|ing)?\s+(?:here\s+)?as|my\s+(?:other|previous|earlier|usual)\s+(?:listings?|posts?))\b/i,
+      /(?:^|[\s(])@\w{2,}|\b(?:(?:my\s+)?(?:user\s?name|screen\s?name|gamertag|alias|nick\s?name)\s*(?:is|:)|(?:find|follow|add)\s+me\s+(?:as|on)\b|(?:message|dm|pm|text|contact|reach)\s+me\s+(?:on|via|through)\s+(?:insta(?:gram)?|facebook|fb|telegram|whatsapp|signal|discord|snap(?:chat)?|kik|tiktok|twitter|skype|wechat|messenger|line)\b|my\s+(?:other|previous|earlier|usual)\s+(?:listings?|posts?))/i,
     message:
       "This looks like a username or a name to recognize you by. Posts here carry no handle, so leave it out.",
   },
@@ -267,7 +287,7 @@ export const listingSchema = z
     }),
   })
   .superRefine((value, ctx) => {
-    for (const field of ["title", "body"] as const) {
+    for (const field of ["title", "body", "region"] as const) {
       const problem = findProhibitedContent(value[field]);
       if (problem) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem, path: [field] });

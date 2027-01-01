@@ -112,11 +112,66 @@ test("ordinary level and audience wording passes", () => {
 });
 
 test("rosters and persistent names are refused", () => {
-  assert.match(findProhibitedContent("Here is our class list with all the families") ?? "", /roster/);
+  assert.match(findProhibitedContent("Here is our list of the families") ?? "", /roster/);
   assert.match(findProhibitedContent("Co-op roster attached") ?? "", /roster/);
   assert.match(findProhibitedContent("Find me as @oakhollowmom") ?? "", /username/);
-  assert.match(findProhibitedContent("I am known as BookFairy") ?? "", /username/);
+  assert.match(findProhibitedContent("my username is BookFairy") ?? "", /username/);
   assert.match(findProhibitedContent("See my other listings") ?? "", /username/);
+});
+
+test("child details are caught in lowercase, brackets, number words, and abbreviations", () => {
+  for (const text of [
+    "my daughter emma outgrew this",
+    "my son (Jacob) used it",
+    "my seven year old loved it",
+    "my 7yo son read it twice",
+    "my son is seven years old",
+    "our eleven-year-old daughter",
+    "my son, 7yo, finished it",
+    "my sixth grader used this",
+  ]) {
+    assert.match(findProhibitedContent(text) ?? "", /child/i, text);
+  }
+});
+
+// Rule: an age or ordinal grade is refused only when tied to "my"/"our" or to a
+// child word; a name only right after "my"/"our" plus a child word.
+test("curriculum text with a grade or age but no child tie passes", () => {
+  for (const text of [
+    "Saxon 7th grade math textbook, good condition",
+    "Seventh grade science workbook set",
+    "Ages 7 to 9 reading kit, seven volumes",
+    "my son loved this and my daughter used it too",
+    "my kids enjoy this series",
+    "my child outgrew it, spine is sound",
+  ]) {
+    assert.ok(!flagged(text), text);
+  }
+});
+
+test("ordinary words about aliases, known-as, posting, and lists are not refused", () => {
+  for (const text of [
+    "Also known as SOTW, Story of the World volume one",
+    "Lesson plans with alias notation for algebra",
+    "Math, aka Saxon 7/6, teacher manual",
+    "Phonics, post as a group assignment",
+    "Student list template printable",
+  ]) {
+    assert.ok(!flagged(text), text);
+  }
+});
+
+test("handles and explicit message-me patterns are refused", () => {
+  for (const text of ["follow @oakhollowmom", "Message me on Instagram", "find me as bookfairy", "my alias is Bob", "screen name: bob"]) {
+    assert.match(findProhibitedContent(text) ?? "", /username|contact|message|off|platform/i, text);
+  }
+});
+
+test("region is screened like the title and body", () => {
+  for (const region of ["call 555-123-4567", "@oakhollowmom", "pay bitcoin", "my son Jacob", "find me as bob"]) {
+    assert.ok(!listingSchema.safeParse({ ...LISTING, region }).success, region);
+  }
+  assert.ok(listingSchema.safeParse({ ...LISTING, region: "Austin metro" }).success);
 });
 
 test("the listing and reply schemas apply the screen to every text field", () => {

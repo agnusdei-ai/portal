@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/lib/exchange/schema";
-import { SEARCH_MAX_LENGTH, searchFilters } from "@/lib/exchange/search";
+import { SEARCH_MAX_LENGTH, firstParam, searchFilters } from "@/lib/exchange/search";
 import { ButtonLink, Card } from "@/components/ui";
 import type { ListingCategory, ListingView } from "@/lib/types";
 
@@ -16,9 +16,13 @@ export const metadata: Metadata = {
 export default async function ExchangePage({
   searchParams,
 }: {
-  searchParams: Promise<{ state?: string; category?: string; posted?: string; q?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { state, category, posted, q } = await searchParams;
+  const params = await searchParams;
+  const state = firstParam(params.state);
+  const category = firstParam(params.category);
+  const posted = firstParam(params.posted);
+  const q = firstParam(params.q);
   const supabase = await createClient();
 
   let query = supabase
