@@ -9,6 +9,7 @@ import {
   type BucketName,
   type BucketState,
 } from "@/lib/abuse/rate-limit";
+import { originAllowed, securityHeaders } from "@/lib/security/headers";
 
 /** Everything under these prefixes requires a session. */
 const PROTECTED_PREFIXES = ["/portal", "/setup/notice", "/setup/consent", "/exchange/new"];
@@ -114,6 +115,30 @@ async function terminateAbusiveCaller(
 }
 
 export async function middleware(request: NextRequest) {
+  const nonce = btoa(crypto.randomUUID());
+  // Named literally, so Next compiles the public values in.
+  const headers = securityHeaders(nonce, {
+    NODE_ENV: process.env.NODE_ENV,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SOCURE_DOCV_SDK_URL: process.env.NEXT_PUBLIC_SOCURE_DOCV_SDK_URL,
+  });
+  // Next reads the policy from the request to stamp the nonce on its scripts.
+  request.headers.set("content-security-policy", headers["content-security-policy"]);
+
+  // Webhooks are signed by their sender and come from no browser.
+  const crossOriginWrite =
+    !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
+    !request.nextUrl.pathname.startsWith("/api/webhooks/") &&
+    !originAllowed(request.headers.get("origin"), request.headers.get("host"), process.env);
+
+  const response = crossOriginWrite
+    ? new NextResponse("Cross-origin request refused.", { status: 403 })
+    : await route(request);
+  for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+  return response;
+}
+
+async function route(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
