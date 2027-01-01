@@ -13,11 +13,11 @@ export function NoticeForm() {
       {state.error ? <Alert>{state.error}</Alert> : null}
 
       <Field
-        label="What should the child's account be called?"
-        hint="This name appears on the purchase screen, so that the consent is tied to the account it authorises."
-        errors={state.fieldErrors?.child_account_name}
+        label="Choose one word for this seat's private label"
+        hint="We add a short random code, such as lantern.k7q2. The label appears on the purchase screen. Do not use a child's name, initials, birth date, school, or anything else that identifies a child."
+        errors={state.fieldErrors?.label_word}
       >
-        <Input name="child_account_name" required maxLength={60} placeholder="Cecilia" />
+        <Input name="label_word" required maxLength={16} placeholder="lantern" autoComplete="off" />
       </Field>
 
       <label className="flex items-start gap-3 text-sm">
