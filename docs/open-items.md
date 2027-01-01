@@ -1,4 +1,6 @@
-# Blocked
+# Open items
+
+Notes from the foundational-release build. None of these stops work; each needs an owner decision or an operator step.
 
 Schema gap (decision needed): `user_roles` has `coop_listing_id` in its primary key, so an account-wide role such as
 `moderator` needs a placeholder value (the tests use the nil UUID). A real operator grant needs a

@@ -23,15 +23,15 @@ export async function POST(req: NextRequest) {
   const expired = await db.rpc("expire_listings");
   const purged = expired.error ? null : await db.rpc("purge_expired_replies");
 
+  const listingsExpired = expired.data ?? 0;
   if (!purged || purged.error) {
     console.error(
-      `retention job failed: ${expired.data ?? 0} listings expired, ${expired.error?.code ?? purged?.error?.code ?? "unknown"}`,
+      `retention job failed: ${listingsExpired} listings expired, code ${expired.error?.code ?? purged?.error?.code ?? "unknown"}`,
     );
     return NextResponse.json({ error: "job failed" }, { status: 500 });
   }
 
-  console.log(
-    `retention job: ${expired.data} listings expired, ${purged.data} replies purged`,
-  );
-  return NextResponse.json({ listingsExpired: expired.data, repliesPurged: purged.data });
+  const messagesPurged = purged.data ?? 0;
+  console.log(`retention job: ${listingsExpired} listings expired, ${messagesPurged} messages purged`);
+  return NextResponse.json({ listingsExpired, repliesPurged: messagesPurged });
 }
