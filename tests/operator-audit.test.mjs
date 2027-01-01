@@ -9,6 +9,8 @@ const B = "aaaaaaaa-0000-0000-0000-000000000002";
 const USER_A = "11111111-1111-1111-1111-111111111111";
 const USER_B = "22222222-2222-2222-2222-222222222222";
 const MOD = "33333333-3333-3333-3333-333333333333";
+const C = "aaaaaaaa-0000-0000-0000-000000000003";
+const USER_C = "44444444-4444-4444-4444-444444444444";
 const REPORTED = "dddddddd-0000-0000-0000-000000000001";
 const QUIET = "dddddddd-0000-0000-0000-000000000002";
 const { psql, admin, ready, bootstrap } = dbHarness(DB);
@@ -32,20 +34,36 @@ test(
     bootstrap();
     t.after(() => admin(`drop database if exists ${DB} with (force)`));
     psql(`
-      insert into auth.users (id, email) values ('${USER_A}', 'a@test.local'), ('${USER_B}', 'b@test.local'), ('${MOD}', 'm@test.local');
-      insert into public.accounts (id, owner_user_id) values ('${A}', '${USER_A}'), ('${B}', '${USER_B}');
-      insert into public.account_participants (account_id, class) values ('${A}', 'parent'), ('${B}', 'parent');
-      insert into public.communication_waivers (account_id, version, sha256) values ('${A}', 't', '\\x00'), ('${B}', 't', '\\x00');
+      insert into auth.users (id, email) values ('${USER_A}', 'a@test.local'), ('${USER_B}', 'b@test.local'), ('${MOD}', 'm@test.local'), ('${USER_C}', 'c@test.local');
+      insert into public.accounts (id, owner_user_id) values ('${A}', '${USER_A}'), ('${B}', '${USER_B}'), ('${C}', '${USER_C}');
+      insert into public.account_participants (account_id, class) values ('${A}', 'parent'), ('${B}', 'parent'), ('${C}', 'parent');
+      insert into public.communication_waivers (account_id, version, sha256) values ('${A}', 't', '\\x00'), ('${B}', 't', '\\x00'), ('${C}', 't', '\\x00');
       insert into public.user_roles (user_id, role) values ('${MOD}', 'moderator');
       insert into public.listings (id, category, title, body, state_code, region, posted_by_account, posted_as) values
         ('${REPORTED}', 'materials', 'Kit', 'Synthetic body.', 'TX', 'Austin', '${A}', 'parent'),
         ('${QUIET}', 'materials', 'Other kit', 'Synthetic body.', 'TX', 'Austin', '${A}', 'parent');
       insert into public.listing_replies (listing_id, from_account, body) values
-        ('${REPORTED}', '${B}', 'Synthetic reply one.'), ('${QUIET}', '${B}', 'Synthetic reply two.');
+        ('${REPORTED}', '${B}', 'Synthetic reply one.'), ('${QUIET}', '${B}', 'Synthetic reply two.'),
+        ('${REPORTED}', '${C}', 'Synthetic reply three.');
       insert into public.listing_reports (listing_id, reason, reported_by) values ('${REPORTED}', 'test', '${B}');`);
 
     await t.test("a moderator in a multi-factor session reads a reported listing's replies", () => {
       assert.equal(as(MOD, "aal2", `select body from public.operator_read_replies('${REPORTED}');`), "Synthetic reply one.");
+    });
+
+    await t.test("a report opens only its reporter's conversation, not other repliers'", () => {
+      assert.doesNotMatch(as(MOD, "aal2", `select body from public.operator_read_replies('${REPORTED}');`), /three/);
+    });
+
+    await t.test("a report by the listing's owner opens every reply on it", () => {
+      psql(`insert into public.listing_reports (listing_id, reason, reported_by) values ('${REPORTED}', 'test', '${A}');`);
+      assert.match(as(MOD, "aal2", `select string_agg(body, ',' order by body) from public.operator_read_replies('${REPORTED}');`), /one.*three/);
+      psql(`delete from public.listing_reports where reported_by = '${A}';`);
+    });
+
+    await t.test("an anonymous report alone opens nothing", () => {
+      psql(`insert into public.listing_reports (listing_id, reason) values ('${QUIET}', 'test');`);
+      assert.match(refused(() => as(MOD, "aal2", `select * from public.operator_read_replies('${QUIET}');`)) ?? "", /report on this listing or a support ticket/);
     });
 
     await t.test("an unreported listing needs a support ticket", () => {
@@ -61,7 +79,7 @@ test(
     await t.test("each read leaves one content-free audit row", () => {
       assert.equal(
         psql("select reason || ':' || coalesce(ticket_ref, '-') from public.operator_reads order by read_at;").trim(),
-        "report:-\nsupport:TICKET-1042",
+        "report:-\nreport:-\nreport:-\nsupport:TICKET-1042",
       );
       const columns = psql("select string_agg(column_name, ' ' order by ordinal_position) from information_schema.columns where table_name = 'operator_reads';").trim();
       assert.equal(columns, "id operator_user_id listing_id reason ticket_ref read_at");

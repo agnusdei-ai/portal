@@ -29,7 +29,7 @@ begin
 
   if ticket is not null then
     why := 'support';
-  elsif exists (select 1 from public.listing_reports r where r.listing_id = listing) then
+  elsif exists (select 1 from public.listing_reports r where r.listing_id = listing and r.reported_by is not null) then
     why := 'report';
   else
     raise exception 'operator reads need a report on this listing or a support ticket';
@@ -38,9 +38,16 @@ begin
   insert into public.operator_reads (operator_user_id, listing_id, reason, ticket_ref)
   values (auth.uid(), listing, why, ticket);
 
+  -- A report opens only what its reporter could read: their own replies, or
+  -- every reply when they own the listing. A ticket is its own authority.
   return query
     select r.id, r.body, r.created_at from public.listing_replies r
-     where r.listing_id = listing order by r.created_at;
+     where r.listing_id = listing
+       and (why = 'support' or exists (
+         select 1 from public.listing_reports p join public.listings l on l.id = p.listing_id
+          where p.listing_id = listing and p.reported_by is not null
+            and (r.from_account = p.reported_by or l.posted_by_account = p.reported_by)))
+     order by r.created_at;
 end
 $$;
 

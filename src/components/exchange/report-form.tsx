@@ -6,8 +6,8 @@ import { EXCHANGE_IDLE, reportListing } from "@/lib/exchange/actions";
 import { POSTING_REMINDER } from "@/lib/exchange/schema";
 import { Alert, Button, Field, Textarea } from "@/components/ui";
 
-// A reply is reported through its listing: the report is what lets a
-// moderator open that listing's replies (0017).
+// A reply is reported through its listing. The report lets a moderator open
+// only the replies its reporter could read (0017).
 export function ReportForm({ listingId, what }: { listingId: string; what: "listing" | "conversation" }) {
   const [state, formAction, pending] = useActionState(reportListing, EXCHANGE_IDLE);
 
