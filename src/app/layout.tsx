@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 
 import "./globals.css";
 
+// The CSP nonce is per request, so no page may be prerendered: a static page
+// carries no nonce and the browser would block its scripts.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: {
     default: "Agnus Dei — homeschool resources and community",
