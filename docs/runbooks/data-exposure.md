@@ -40,7 +40,7 @@ Use this when data may have reached someone who should not have it. Sensitive da
 ## 6. Fix the cause and restore service
 
 - **Purpose**: Close the gap so it cannot repeat.
-- **Expected**: A fix is merged with a test that fails without it, deployed, and `GET /health` shows the new build id.
+- **Expected**: A fix is merged with a test that fails without it, deployed, and the host shows the new deploy live with `GET /health` returning `ok`.
 - **Stop**: The fix cannot be tested before it ships.
 - **Recovery**: Keep the service contained until a tested fix exists.
 

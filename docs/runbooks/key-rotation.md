@@ -1,6 +1,6 @@
 # Key rotation
 
-Use this when a key may have leaked, when someone with access leaves, or on the regular schedule. Secrets live only in the host environment. They are `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SOCURE_API_KEY`, `SOCURE_WEBHOOK_SECRET`, and `GOOGLE_SEARCH_API_KEY`. Rotate one key at a time.
+Use this when a key may have leaked, when someone with access leaves, or on the regular schedule. Secrets live only in the host environment. They are `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (both only for the seat consent charge), `SOCURE_API_KEY`, `SOCURE_WEBHOOK_SECRET`, and `GOOGLE_SEARCH_API_KEY`. Rotate one key at a time.
 
 ## 1. Pick the key and note the time
 
@@ -19,14 +19,14 @@ Use this when a key may have leaked, when someone with access leaves, or on the 
 ## 3. Set the new value in the host environment and redeploy
 
 - **Purpose**: Make the running service use the new key.
-- **Expected**: The deploy finishes and `GET /health` returns status `ok` with the new build id.
+- **Expected**: The deploy finishes and `GET /health` returns status `ok`, and the host shows the new deploy live.
 - **Stop**: The deploy fails or `/health` does not answer within five minutes.
 - **Recovery**: Put the old value back, redeploy, and follow [Rollback](rollback.md). The old key is still active, so service returns.
 
 ## 4. Check the feature that uses the key
 
 - **Purpose**: Confirm the new key works where it is used, since `/health` does not test providers.
-- **Expected**: The matching action succeeds in a test account, for example a test-mode payment for Stripe, a sandbox verification for Socure, a sign-in for Supabase, or one search for Google.
+- **Expected**: The matching action succeeds in a test account, for example a test-mode seat consent charge for Stripe, a sandbox verification for Socure, a sign-in for Supabase, or one search for Google.
 - **Stop**: The action fails with an authorization error.
 - **Recovery**: Recheck the value was copied in full with no trailing space. If it still fails, restore the old value and ask the provider to confirm the new key is active.
 

@@ -9,10 +9,10 @@ Use this when a release breaks the service. Code rolls back by redeploying the p
 - **Stop**: A provider is down.
 - **Recovery**: Wait for the provider and do not roll back. Tell users if it lasts.
 
-## 2. Find the last good build id
+## 2. Find the last good build
 
 - **Purpose**: Name the exact build to return to.
-- **Expected**: The deploy history shows the previous build, and its build id matches what `GET /health` returned before the release.
+- **Expected**: The deploy history shows the previous build, and it is the deploy that was live before the release.
 - **Stop**: No previous image is kept.
 - **Recovery**: Check out the previous commit, rebuild, and deploy that instead.
 
@@ -33,8 +33,8 @@ Use this when a release breaks the service. Code rolls back by redeploying the p
 ## 5. Verify
 
 - **Purpose**: Prove service is back.
-- **Expected**: `GET /health` returns status `ok` with the previous build id, sign-in works, and a public page loads.
-- **Stop**: `/health` fails or the build id is not the previous one.
+- **Expected**: `GET /health` returns status `ok`, the host shows the previous build live, sign-in works, and a public page loads.
+- **Stop**: `/health` fails or the host does not show the previous build live.
 - **Recovery**: The old instance may still be serving. Restart the service and check again.
 
 ## 6. Record and block the bad build
