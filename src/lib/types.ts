@@ -320,6 +320,7 @@ export interface Database {
       expire_listings: { Args: Record<string, never>; Returns: number };
       purge_expired_replies: { Args: Record<string, never>; Returns: number };
       keep_my_thread: { Args: { target: string; keep?: boolean }; Returns: undefined };
+      operator_read_reply: { Args: { reply_id: string; ticket: string }; Returns: string };
     };
     Enums: {
       seat_state: SeatState;

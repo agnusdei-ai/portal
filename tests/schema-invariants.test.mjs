@@ -373,6 +373,8 @@ test("migrations create only the allowlisted tables", () => {
     "onboarding_checklists",
     // 0011 — which of a thread's two parties marked keep; ids only, no content
     "reply_thread_keeps",
+    // 0012, the operator read audit and registered tickets: ids, ticket ref, timestamps; no body
+    "operator_reads", "operator_tickets",
   ]);
   const created = [...[...migrationSql.values()].join("\n").matchAll(
     /create table (?:if not exists )?(?:public\.|consent\.)?(\w+)/g,
