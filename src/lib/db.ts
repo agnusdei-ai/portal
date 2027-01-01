@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { Pool, type QueryResult, type QueryResultRow } from "pg";
 
 /**
  * Direct Postgres, for the `consent` schema only. Supabase does not expose that
@@ -9,7 +9,7 @@ declare global {
   var __consentPool: Pool | undefined;
 }
 
-export function consentPool(): Pool {
+function consentPool(): Pool {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL is not set; the consent record needs direct Postgres.");
@@ -23,4 +23,20 @@ export function consentPool(): Pool {
   });
 
   return globalThis.__consentPool;
+}
+
+/**
+ * A Postgres error carries the failing row in `detail`, seat label included, and
+ * an uncaught error is logged whole. Only the code and constraint may leave.
+ */
+export async function consentQuery<Row extends QueryResultRow>(
+  text: string,
+  values: unknown[],
+): Promise<QueryResult<Row>> {
+  try {
+    return await consentPool().query<Row>(text, values);
+  } catch (error) {
+    const { code, constraint } = error as { code?: string; constraint?: string };
+    throw new Error(`consent query failed: ${code ?? "no code"} ${constraint ?? ""}`.trim());
+  }
 }
