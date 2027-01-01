@@ -19,7 +19,7 @@ try {
 } catch (err) {
   output = String(err.stdout ?? "") + String(err.stderr ?? "");
 }
-const tally = (name) => Number(output.match(new RegExp(`^# ${name} (\\d+)$`, "m"))?.[1] ?? NaN);
+const tally = (name) => Number(output.match(new RegExp(`^(?:# |ℹ )${name} (\\d+)$`, "m"))?.[1] ?? NaN);
 record("Lint, typecheck, tests, build, secret scan pass", gatesOk, `${tally("pass")} of ${tally("tests")} tests`);
 record("No test skipped (a skipped database test is no evidence)", tally("skipped") === 0, `${tally("skipped")} skipped`);
 

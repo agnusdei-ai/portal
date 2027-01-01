@@ -42,7 +42,7 @@
 
 - [ ] **W01 — Copy and stale-doc review**: rewrite visitor and member screens, remove old beta/release-date claims, make current unencrypted-reply disclosure conspicuous; align README, changelog, help and security guidance.
 - [ ] **W02 — Human admission contract**: encode [membership policy](member-admission-policy.md), single person as principal, approved verification outcomes, failure/revocation states and machine exclusion. Add database, route and session tests.
-- [ ] **W03 — Agent credential separation**: remove capability for an agent to act using a member's full session; replace read-only discovery with explicit, revocable, narrowly scoped non-member access only when authorized. No agent initiation of member activity.
+- [x] **W03 — Agent credential separation**: the session-cookie discovery API is removed, so no agent acts with a member's session. Any future agent access must be explicit, revocable, narrowly scoped and non-member, and only when authorized. No agent initiation of member activity.
 - [ ] **W04 — Governing protocol alignment**: update the private Locuto specification and reconcile privacy, first contact, consent and abuse rules, without weakening child protection.
 - [ ] **W05 — Adult-only interest requests**: model request/accept/decline/expiry in a separate store with RLS, server-side gates and fixed-format content. No automated member actions.
 - [ ] **W06 — Optional messaging guidance**: functional choice page, Signal official download links, and Locuto App Store link only after release. Never force a provider at signup.

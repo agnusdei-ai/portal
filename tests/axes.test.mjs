@@ -67,7 +67,7 @@ test("replies are checked against the axes in the database, not only the app", (
 test("teacher and guide require a co-operative's vouch", () => {
   assert.ok(schema.includes("coop_affiliations"), "The vouch table must exist.");
   assert.ok(
-    /class = any \(array\['teacher'.*?'guide'/s.test(schema),
+    /class = any \(array\['teacher'::public\.participant_class, 'guide'::public\.participant_class\]\)/.test(schema),
     "Only teacher and guide are vouched classes.",
   );
   assert.ok(

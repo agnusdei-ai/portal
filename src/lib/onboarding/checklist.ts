@@ -35,7 +35,7 @@ export const PERSONA_COPY: Record<OnboardingPersona, { label: string; blurb: str
   tutor: {
     label: "Tutor",
     blurb:
-      "A co-op can confirm your role. Household-owned tools may use the limited discovery API; tutoring is not hosted here.",
+      "A co-op can confirm your role. Tutoring is not hosted here; it stays on household-owned systems.",
   },
 };
 

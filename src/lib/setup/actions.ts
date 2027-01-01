@@ -121,7 +121,8 @@ export async function startConsentCheckout(
   const supabase = await createClient();
   const { data: account } = await supabase.from("accounts").select("id").eq("owner_user_id", user.id).maybeSingle();
   if (account) {
-    const { data: cap } = await supabase.rpc("seat_cap_hit", { acct: account.id });
+    const { data: cap, error } = await supabase.rpc("seat_cap_hit", { acct: account.id });
+    if (error) return { ok: false, error: "We could not check your contract's seats. Try again." };
     if (cap !== null) {
       return { ok: false, error: `Your contract's ${cap} seats are all in use. Ask your school or co-op to raise the cap.` };
     }
