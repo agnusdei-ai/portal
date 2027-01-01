@@ -214,6 +214,12 @@ export const replySchema = z.object({
     .pipe(z.string().trim().min(1, "Write something.").max(2000)),
 });
 
+export const reportSchema = z.object({
+  listing_id: z.string().uuid(),
+  reply_id: z.string().uuid().nullable(),
+  reason: z.string().trim().min(3).max(500),
+});
+
 export interface ExchangeActionState {
   ok: boolean;
   error?: string;

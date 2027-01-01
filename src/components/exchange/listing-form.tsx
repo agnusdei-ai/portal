@@ -93,6 +93,10 @@ export function ListingForm({ classes }: { classes: ParticipantClass[] }) {
           contact information, and exact addresses.
         </span>
       </label>
+      <p className="text-xs text-ink-faint">
+        Reminder: anyone can read a listing. Replies are not end-to-end encrypted, and
+        Agnus Dei reads a reply only when it is reported or part of a support case.
+      </p>
       {state.fieldErrors?.attested ? (
         <p role="alert" className="text-xs text-brand">
           {state.fieldErrors.attested[0]}

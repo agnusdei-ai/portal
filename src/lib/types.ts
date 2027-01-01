@@ -141,6 +141,7 @@ export type ListingReplyView = Omit<ListingReply, "from_account"> & { mine: bool
 export type ListingReport = {
   id: string;
   listing_id: string;
+  reply_id: string | null;
   reported_by: string | null;
   reason: string;
   resolved_at: string | null;
@@ -288,7 +289,11 @@ export interface Database {
       >;
       listing_reports: Table<
         ListingReport,
-        [FK<"listing_id", "listings">, FK<"reported_by", "accounts">]
+        [
+          FK<"listing_id", "listings">,
+          FK<"reply_id", "listing_replies">,
+          FK<"reported_by", "accounts">,
+        ]
       >;
       bookmarks: Table<Bookmark, [FK<"account_id", "accounts">]>;
       permitted_axes: Table<PermittedAxis>;

@@ -11,6 +11,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/lib/exchange/schema";
 import { ReplyForm } from "@/components/exchange/reply-form";
+import { ReportForm } from "@/components/exchange/report-form";
 import { UnreadBadge } from "@/components/inbox/unread-badge";
 import { ButtonLink, Card } from "@/components/ui";
 import type { ListingReplyView, ListingView } from "@/lib/types";
@@ -78,6 +79,11 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
                 <p className="mt-1 text-xs text-ink-faint">
                   {mine ? "You" : conversation.listing?.mine ? "Replier" : "Listing author"} · {formatStamp(reply.created_at)}
                 </p>
+                {mine ? null : (
+                  <div className="mt-2">
+                    <ReportForm listingId={conversation.listingId} replyId={reply.id} />
+                  </div>
+                )}
               </li>
             );
           })}

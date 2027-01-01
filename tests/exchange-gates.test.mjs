@@ -42,7 +42,7 @@ test("every exported exchange action is classified in this guard", () => {
 
 test("participation actions carry AAL2, account resolution, and the verified-adult gate, in order", () => {
   const source = readFileSync(SOURCE, "utf8");
-  for (const name of ["createListing", "replyToListing"]) {
+  for (const name of ["createListing", "replyToListing", "reportListing"]) {
     const body = actionBody(source, name);
     assert.ok(body, `${name} vanished from ${SOURCE}`);
     const aal2 = body.indexOf("requireAal2()");
@@ -51,20 +51,12 @@ test("participation actions carry AAL2, account resolution, and the verified-adu
     assert.ok(aal2 !== -1, `${name} no longer requires an AAL2 session`);
     assert.ok(resolved !== -1, `${name} no longer resolves the account through currentAccountId`);
     assert.ok(verified !== -1, `${name} no longer requires a verified adult`);
+    assert.ok(body.includes("waiverAccepted(accountId)"), `${name} no longer requires the waiver`);
     assert.ok(
       aal2 < resolved && resolved < verified,
       `${name}'s gates are out of order: AAL2 must precede account resolution, which must precede the verified-adult gate`,
     );
   }
-});
-
-test("report intake attributes the reporting account", () => {
-  const body = actionBody(readFileSync(SOURCE, "utf8"), "reportListing");
-  assert.ok(body, "reportListing vanished from the exchange actions");
-  assert.ok(
-    body.includes("currentAccountId()"),
-    "reportListing must attribute its reports to the caller's account",
-  );
 });
 
 test("closing a listing needs AAL2 and can only name the caller's own listing", () => {

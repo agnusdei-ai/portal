@@ -10,6 +10,7 @@ import {
   EXCHANGE_IDLE,
   listingSchema,
   replySchema,
+  reportSchema,
   type ExchangeActionState,
 } from "@/lib/exchange/schema";
 import { CATEGORY_CLASSES } from "@/lib/exchange/axes";
@@ -22,6 +23,9 @@ import type { ParticipantClass } from "@/lib/types";
 
 /** No more than this many listings from one account in twenty-four hours. */
 const DAILY_LISTING_LIMIT = 10;
+
+/** No more than this many reports from one account in twenty-four hours. */
+const DAILY_REPORT_LIMIT = 10;
 
 export { EXCHANGE_IDLE };
 
@@ -190,20 +194,63 @@ export async function reportListing(
   _prev: ExchangeActionState,
   formData: FormData,
 ): Promise<ExchangeActionState> {
-  const listingId = String(formData.get("listing_id") ?? "");
-  const reason = String(formData.get("reason") ?? "").trim();
+  await requireAal2();
 
-  if (!listingId || reason.length < 3) {
-    return { ok: false, error: "Say briefly what is wrong with it." };
+  const parsed = reportSchema.safeParse({
+    listing_id: formData.get("listing_id"),
+    reply_id: formData.get("reply_id") || null,
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Say briefly what is wrong, in 3 to 500 characters." };
   }
 
+  const accountId = await currentAccountId();
+  if (!accountId) {
+    return { ok: false, error: "Reporting needs a household licence." };
+  }
+
+  await requireVerifiedAccount(accountId);
+
+  if (!(await waiverAccepted(accountId))) {
+    redirect("/exchange/waiver");
+  }
+
+  // Reports are read server-side only, so the count goes through the service
+  // role. An over-limit attempt is recorded like any other blocked action.
+  const admin = createServiceClient();
+  const { count } = await admin
+    .from("listing_reports")
+    .select("id", { count: "exact", head: true })
+    .eq("reported_by", accountId)
+    .gt("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+
+  if ((count ?? 0) >= DAILY_REPORT_LIMIT) {
+    for (const message of await recordAbuseEvent(admin, {
+      accountId,
+      kind: "rate_limit",
+      action: "blocked",
+      detail: { limit: "reports_per_day", count },
+    })) {
+      console.error(`abuse event not recorded: ${message}`);
+    }
+    return {
+      ok: false,
+      error: `That is ${DAILY_REPORT_LIMIT} reports in a day, which is the limit. Try again tomorrow.`,
+    };
+  }
+
+  // Row-level security allows the insert only for a listing or reply this
+  // account can already see. The reason is fixed so a refusal says nothing
+  // about rows the caller cannot read.
   const supabase = await createClient();
   const { error } = await supabase.from("listing_reports").insert({
-    listing_id: listingId,
-    reported_by: await currentAccountId(),
-    reason,
+    listing_id: parsed.data.listing_id,
+    reply_id: parsed.data.reply_id,
+    reported_by: accountId,
+    reason: parsed.data.reason,
   });
 
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: "That could not be reported. Reload the page and try again." };
   return { ok: true };
 }
