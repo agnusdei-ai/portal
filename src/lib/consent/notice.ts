@@ -14,7 +14,7 @@ import { documentHash, type ConsentDocument } from "@/lib/consent/document";
  * retains the version and hash in order to establish what a parent was actually
  * shown rather than what the current notice says.
  */
-const VERSION = "2026-08-08.1";
+const VERSION = "2027-01-01.1";
 
 const SECTIONS = [
   {
@@ -53,6 +53,14 @@ const SECTIONS = [
       "One thing a parent should understand before consenting, stated plainly because it surprises people",
     body: [
       "Setting up the account does not give the parent the ability to read the child's messages. The same encryption that prevents the company from reading them prevents everyone else from doing so, and there is no parental copy and no way to request one. A parent can be named as the child's recovery contact, which makes it possible to get the account back if the device is lost, and that is a different thing from being able to read it. Locuto is a private channel for the child, and whether that is appropriate for a particular child at a particular age is the parent's judgement to make. The purpose of stating it here is to make sure the judgement is made with the facts in hand rather than discovered afterwards.",
+    ],
+  },
+  // Portal-authored (DECISIONS.md, seat label). Not yet in the locuto notice text.
+  {
+    heading: "The label you give this seat",
+    body: [
+      "You choose one word to recognize this seat. We add a short code, and the result is the seat label, such as lantern.k7q2. Do not use a child's name, initials, birth date, school, or anything else that identifies a child.",
+      "In the Portal, only your account is shown the label. We keep it with your consent record. The payment processor sees it on the purchase screen.",
     ],
   },
 ];
