@@ -37,7 +37,7 @@ test("each persona has exactly its guides", () => {
       "guide-coop-publishing",
       "guide-moderation-disputes",
     ],
-    tutor: ["tutor-onboarding", "tutor-agent-interface"],
+    tutor: ["tutor-onboarding"],
   };
 
   assert.deepEqual(
@@ -53,7 +53,7 @@ test("each persona has exactly its guides", () => {
       `${persona}'s guides`,
     );
   }
-  assert.equal(allDocs().length, 13);
+  assert.equal(allDocs().length, 12);
 });
 
 test("every doc renders with a title, an intro, and sectioned body text", () => {
@@ -107,7 +107,7 @@ test("the parent docs answer residency and the waiver's readability", () => {
   assert.ok(waiver.includes("not end-to-end encrypted"), "the central disclosure, plainly");
 });
 
-test("the tutor onboarding doc carries the trust path and the phase-B boundary", () => {
+test("the tutor onboarding doc carries the trust path and the household boundary", () => {
   const onboarding = docText(getDoc("tutor-onboarding"));
   assert.ok(onboarding.includes("does not credential tutors"), "vouching, not the platform");
   assert.ok(
@@ -121,27 +121,6 @@ test("the tutor onboarding doc carries the trust path and the phase-B boundary",
   assert.ok(
     onboarding.includes("The portal does not tutor"),
     "the boundary is stated in the portal's own voice",
-  );
-});
-
-test("the agent-interface guide covers enrollment, the PII refusal, and the boundary", () => {
-  const guide = docText(getDoc("tutor-agent-interface"));
-  assert.ok(guide.includes("GET /api/agents/tutors"), "the shipped endpoint, named");
-  assert.ok(
-    /no API keys/.test(guide),
-    "enrollment is the account holder's own session, not a credential",
-  );
-  assert.ok(
-    /never returns/i.test(guide),
-    "the PII refusal is stated as a refusal",
-  );
-  assert.ok(
-    /no-store/.test(guide),
-    "trust data's cache posture is stated",
-  );
-  assert.ok(
-    /household/.test(guide),
-    "the household-systems boundary is stated for integrators",
   );
 });
 

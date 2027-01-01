@@ -50,7 +50,7 @@ const FORBIDDEN = [
 test("no agent-readable route can reach seat labels or reply bodies", () => {
   const offences = [];
   const entries = routes("src/app/api");
-  assert.ok(entries.some((r) => r.includes("agents")), "the agent route was not found");
+  assert.ok(entries.some((r) => r.includes("search")), "the search route was not found");
   for (const route of entries) {
     for (const [file, text] of closure(route)) {
       for (const [pattern, what] of FORBIDDEN) {

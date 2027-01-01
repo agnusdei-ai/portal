@@ -1,4 +1,3 @@
-import { readdirSync } from "node:fs";
 import { readStripped } from "./helpers.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,9 +14,10 @@ import assert from "node:assert/strict";
  * would be one someone could argue with.
  */
 
+// The baseline is a pg_dump, so keywords are upper case.
 const schema = readStripped(
-  new URL("../supabase/migrations/0001_zones.sql", import.meta.url),
-);
+  new URL("../supabase/migrations/0001_baseline.sql", import.meta.url),
+).toLowerCase();
 
 const tableNames = [...schema.matchAll(/create table (?:public\.|consent\.)?(\w+)/g)].map(
   (m) => m[1],
@@ -113,7 +113,7 @@ test("the consent record retains only what §4 lists", () => {
 
 test("the consent record lives outside the API-reachable schema", () => {
   assert.ok(
-    schema.includes("create schema if not exists consent"),
+    schema.includes("create schema consent"),
     "The consent record must sit in its own schema, unreachable through PostgREST.",
   );
   assert.ok(
@@ -183,12 +183,7 @@ test("a seat carries no attribute of the child", () => {
 // claims, and each one is pinned here so it cannot quietly stop being true.
 // ===========================================================================
 
-const migrationSql = new Map(
-  readdirSync(new URL("../supabase/migrations/", import.meta.url))
-    .filter((f) => f.endsWith(".sql"))
-    .sort()
-    .map((f) => [f, readStripped(new URL(`../supabase/migrations/${f}`, import.meta.url))]),
-);
+const baselineSql = schema;
 
 function tableBlock(sql, header) {
   const start = sql.indexOf(header);
@@ -198,7 +193,7 @@ function tableBlock(sql, header) {
 
 function columnNames(block) {
   const tableLevel = new Set(["unique", "primary", "foreign", "constraint", "check", "exclude"]);
-  return [...block.matchAll(/^ {2}(\w+)\s/gm)]
+  return [...block.matchAll(/^ {4}(\w+)\s/gm)]
     .map((m) => m[1])
     .filter((name) => !tableLevel.has(name));
 }
@@ -219,8 +214,8 @@ function assertColumns(block, allowed, label) {
 
 test("the attestation stores an outcome, never an identity", () => {
   const block = tableBlock(
-    migrationSql.get("0003_verification.sql"),
-    "create table if not exists public.verification_attestations",
+    baselineSql,
+    "create table public.verification_attestations",
   );
   assertColumns(
     block,
@@ -254,7 +249,7 @@ test("the attestation stores an outcome, never an identity", () => {
 });
 
 test("the attestation is readable by its account and writable by nobody but the webhook", () => {
-  const sql = migrationSql.get("0003_verification.sql");
+  const sql = baselineSql;
   assert.ok(
     sql.includes("alter table public.verification_attestations enable row level security"),
     "The attestation must be row-level secured.",
@@ -271,11 +266,11 @@ test("the attestation is readable by its account and writable by nobody but the 
 test("the attestation policy resolves the account through its owner", () => {
   // The spec's phrasing — accounts.owner_user_id = auth.uid() — is the
   // definition of current_account_id() in 0001. Pin the helper, not a copy.
-  const zones = migrationSql.get("0001_zones.sql");
+  const zones = baselineSql;
   // Bound the region at the next function declaration, so the match cannot be
   // satisfied by a later policy that happens to repeat the phrase.
-  const start = zones.indexOf("create or replace function public.current_account_id()");
-  const region = zones.slice(start, zones.indexOf("create or replace function", start + 10));
+  const start = zones.indexOf("create function public.current_account_id()");
+  const region = zones.slice(start, zones.indexOf("create function", start + 10));
   assert.ok(
     /owner_user_id = auth\.uid\(\)/.test(region),
     "current_account_id() must resolve accounts by owner_user_id = auth.uid().",
@@ -283,40 +278,39 @@ test("the attestation policy resolves the account through its owner", () => {
 });
 
 test("bookmarks are private to the account that saved them", () => {
-  const sql = migrationSql.get("0004_bookmarks.sql");
+  const sql = baselineSql;
   assert.ok(
     sql.includes("alter table public.bookmarks enable row level security"),
     "Bookmarks must be row-level secured.",
   );
   assert.ok(
-    /create policy "own bookmarks only" on public\.bookmarks\s+for all using \(account_id = current_account_id\(\)\)\s+with check \(account_id = current_account_id\(\)\)/.test(sql),
+    /create policy "own bookmarks only" on public\.bookmarks\s+using \(\(account_id = public\.current_account_id\(\)\)\)\s+with check \(\(account_id = public\.current_account_id\(\)\)\)/.test(sql),
     "The only policy on bookmarks is ownership by the one account: no public read, no cross-account render.",
   );
 });
 
-test("coop_listings gains only coarse, optional meeting-area columns", () => {
-  const sql = migrationSql.get("0005_coop_geo.sql");
-  const added = [...sql.matchAll(/add column if not exists (\w+)/g)].map((m) => m[1]);
-  assert.deepEqual(
-    added, ["meeting_area_lat", "meeting_area_lng", "meeting_area_radius_mi"],
-    "Only the metro-centroid pair and its tolerance may be added.",
-  );
+test("coop_listings holds only a coarse, optional meeting area", () => {
+  const block = tableBlock(baselineSql, "create table public.coop_listings");
+  const cols = columnNames(block);
+  for (const wanted of ["meeting_area_lat", "meeting_area_lng", "meeting_area_radius_mi"]) {
+    assert.ok(cols.includes(wanted), `coop_listings: ${wanted} missing.`);
+  }
   for (const banned of ["address", "postcode", "postal", "zip", "street"]) {
     assert.ok(
-      !sql.includes(banned),
+      !cols.some((c) => c.includes(banned)),
       `docs/portal.md §7: a co-operative publishes a metro area, never "${banned}".`,
     );
   }
   assert.ok(
-    !/add column if not exists \w+ [^,]*not null/i.test(sql),
+    !/meeting_area_\w+ [^,\n]*not null/.test(block),
     "A meeting area is a director's choice: the columns stay nullable so a region-only listing remains valid.",
   );
 });
 
 test("abuse_events is account-scoped and records no network identifier", () => {
   const block = tableBlock(
-    migrationSql.get("0006_abuse.sql"),
-    "create table if not exists public.abuse_events",
+    baselineSql,
+    "create table public.abuse_events",
   );
   assertColumns(
     block,
@@ -340,7 +334,7 @@ test("abuse_events is account-scoped and records no network identifier", () => {
 });
 
 test("abuse events are readable only by the moderator surface", () => {
-  const sql = migrationSql.get("0006_abuse.sql");
+  const sql = baselineSql;
   assert.ok(
     sql.includes("alter table public.abuse_events enable row level security"),
     "Abuse events must be row-level secured.",
@@ -353,7 +347,7 @@ test("abuse events are readable only by the moderator surface", () => {
     "No client writes an abuse event; only the moderator surface reads them.",
   );
   assert.ok(
-    !sql.includes("using (true)"),
+    !/on public\.abuse_events[^;]*using \(true\)/.test(sql),
     "No broad public read of abuse events.",
   );
 });
@@ -378,7 +372,7 @@ test("migrations create only the allowlisted tables", () => {
     // 0017 — who read which listing's replies and why; never what
     "operator_reads",
   ]);
-  const created = [...[...migrationSql.values()].join("\n").matchAll(
+  const created = [...baselineSql.matchAll(
     /create table (?:if not exists )?(?:public\.|consent\.)?(\w+)/g,
   )].map((m) => m[1]);
   const unexpected = [...new Set(created)].filter((t) => !allow.has(t));
@@ -389,7 +383,7 @@ test("migrations create only the allowlisted tables", () => {
 });
 
 test("no search-result or query-log table exists anywhere", () => {
-  const all = [...migrationSql.values()].join("\n");
+  const all = baselineSql;
   const found = [
     ...all.matchAll(/create table (?:if not exists )?(?:public\.|consent\.)?(\w*search\w*|\w*query_log\w*)/gi),
   ].map((m) => m[1]);

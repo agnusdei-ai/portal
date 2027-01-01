@@ -6,10 +6,8 @@ import type { OnboardingPersona } from "@/lib/types";
  * Pure and import-free on purpose: the checklist is a decision, and the tests
  * execute the decision directly. Four personas ship — parent/co-op member is
  * the default path; educator, guide, and tutor are the same trust path (verify
- * first, then a co-operative's vouch) with vouching-gated steps. The tutor's
- * final step is guidance to the shipped agent API (phase B, option C): the
- * portal deliberately keeps no record of a household agent system, so like the
- * parent's co-op discovery it is the path's one human-choice step.
+ * first, then a co-operative's vouch) with vouching-gated steps. The parent's
+ * co-op discovery is the one human-choice step.
  *
  * The no-bypass rule is structural: every other step's `done` comes from a
  * system fact — the consent transaction, the attestation, an unrevoked vouch,
@@ -90,9 +88,7 @@ const VERIFY_STEP: Omit<OnboardingStep, "done" | "selfMarkable" | "waitsOnVouchi
 /**
  * The class a persona's vouch elevates to (coop_affiliations.class, 0002).
  * Tutors ride the teaching class — "an adult offering instruction, vouched
- * for by a co-operative" — which is the class the agent API publishes to
- * parent principals through the parent ↔ teacher axis. A parent's path needs
- * no vouch, so null.
+ * for by a co-operative". A parent's path needs no vouch, so null.
  */
 export function vouchClass(persona: OnboardingPersona): "teacher" | "guide" | null {
   if (persona === "guide") return "guide";
@@ -192,20 +188,6 @@ export function buildChecklist(
         done: facts.vouched,
         selfMarkable: false,
         waitsOnVouching: false,
-      },
-      {
-        id: "enroll",
-        title: "Explore the tutor discovery guide",
-        description:
-          "Tutoring stays on household-owned systems. The Portal provides limited co-op and tutor discovery information, not tutoring or private messages.",
-        href: "/docs/tutor-agent-interface",
-        linkLabel: "Read the tutor discovery guide",
-        docSlug: "tutor-agent-interface",
-        // The portal keeps no record of a household agent system — by design —
-        // so, like the parent's co-op discovery, this is a human-choice step.
-        done: marked("enroll"),
-        selfMarkable: true,
-        waitsOnVouching: !facts.vouched,
       },
     ];
   }

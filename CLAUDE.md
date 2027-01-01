@@ -38,7 +38,7 @@ a message, not a second check.
 npm run typecheck && npm test && npm run build
 ```
 
-Green before commit. No new dependency without a reason that survives asking "what breaks if we
+Green before commit. Text changes also follow `AGENTS.md` (U.S. English and the plain-language rule). No new dependency without a reason that survives asking "what breaks if we
 just write the ten lines?"
 
 ## Scope

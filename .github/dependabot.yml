@@ -7,8 +7,22 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      next:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+      tailwind:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/postcss"
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      codeql:
+        patterns:
+          - "github/codeql-action/init"
+          - "github/codeql-action/analyze"

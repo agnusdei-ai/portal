@@ -15,7 +15,7 @@ import {
  * onboarding"; tutor path per the phase-B ruling of 2026-10-09). The steps are
  * a decision, so the decision is executed here over fixtures: parent path
  * order, verification gating, the educator/guide/tutor vouching gate, the
- * tutor's agent-API enrollment guidance, and the no-bypass rule — a mark may
+ * no-bypass rule — a mark may
  * never stand in for a system fact.
  */
 
@@ -42,11 +42,8 @@ test("the educator and guide paths run verify → vouch → participate", () => 
   assert.deepEqual(ids("guide"), ["verify", "vouch", "participate"]);
 });
 
-test("the tutor path runs verify → vouch → enroll, aimed at the shipped agent API", () => {
-  assert.deepEqual(ids("tutor"), ["verify", "vouch", "enroll"]);
-  const enroll = find("tutor", facts(), "enroll");
-  assert.equal(enroll?.href, "/docs/tutor-agent-interface");
-  assert.equal(enroll?.docSlug, "tutor-agent-interface");
+test("the tutor path runs verify → vouch", () => {
+  assert.deepEqual(ids("tutor"), ["verify", "vouch"]);
 });
 
 test("verification gates the verify step for every persona", () => {
@@ -83,22 +80,6 @@ test("educator and guide participate steps wait on vouching, and only a vouch li
   }
 });
 
-test("the tutor's enroll step gates on vouching exactly like the educator's participate", () => {
-  const locked = find(
-    "tutor",
-    facts({ verificationState: "verified", vouched: false }),
-    "enroll",
-  );
-  assert.equal(locked?.waitsOnVouching, true, "enrollment guidance waits while unvouched");
-
-  const lifted = find(
-    "tutor",
-    facts({ verificationState: "verified", vouched: true }),
-    "enroll",
-  );
-  assert.equal(lifted?.waitsOnVouching, false, "enrollment guidance opens once vouched");
-});
-
 test("the vouch step is done only on a vouch — never on a mark", () => {
   for (const persona of ["educator", "guide", "tutor"]) {
     const marked = find(persona, facts({ markedSteps: ["vouch"] }), "vouch");
@@ -114,21 +95,18 @@ test("the tutor's vouch step names the class and the no-credentialing rule", () 
 });
 
 test("no bypass: marks cannot complete any derived step, on any persona", () => {
-  const everything = ["consent", "verify", "vouch", "coop", "enroll", "participate"];
+  const everything = ["consent", "verify", "vouch", "coop", "participate"];
   for (const persona of ["parent", "educator", "guide", "tutor"]) {
     for (const step of buildChecklist(persona, facts({ markedSteps: everything }))) {
-      const markable =
-        (persona === "parent" && step.id === "coop") ||
-        (persona === "tutor" && step.id === "enroll");
+      const markable = persona === "parent" && step.id === "coop";
       assert.equal(step.done, markable, `${persona}/${step.id} mark honouring`);
       assert.equal(step.selfMarkable, markable, `${persona}/${step.id} markability`);
     }
   }
 });
 
-test("the human-choice steps are the parent's co-op discovery and the tutor's enroll", () => {
+test("the one human-choice step is the parent's co-op discovery", () => {
   assert.equal(isSelfMarkable("parent", "coop"), true);
-  assert.equal(isSelfMarkable("tutor", "enroll"), true);
   for (const stepId of ["consent", "verify", "participate", "vouch", "nonexistent"]) {
     for (const persona of ["parent", "educator", "guide", "tutor"]) {
       assert.equal(isSelfMarkable(persona, stepId), false, `${persona}/${stepId}`);
@@ -139,17 +117,6 @@ test("the human-choice steps are the parent's co-op discovery and the tutor's en
 test("the parent co-op step completes on its mark and no other mark", () => {
   const marked = buildChecklist("parent", facts({ markedSteps: ["coop"] }));
   assert.equal(marked.find((s) => s.id === "coop")?.done, true);
-  assert.equal(checklistComplete(marked), false, "a mark alone does not finish the path");
-});
-
-test("the tutor's enroll step completes on its mark, and no other mark", () => {
-  const marked = buildChecklist("tutor", facts({ markedSteps: ["enroll"] }));
-  assert.equal(marked.find((s) => s.id === "enroll")?.done, true);
-  assert.equal(
-    marked.find((s) => s.id === "verify")?.done,
-    false,
-    "the enroll mark says nothing about verification",
-  );
   assert.equal(checklistComplete(marked), false, "a mark alone does not finish the path");
 });
 
@@ -173,22 +140,13 @@ test("completion requires every step of the persona's path", () => {
     assert.equal(checklistComplete(buildChecklist(persona, complete)), true);
   }
 
-  const tutorAllButEnroll = facts({ verificationState: "verified", vouched: true });
-  assert.equal(checklistComplete(buildChecklist("tutor", tutorAllButEnroll)), false);
-  const tutorAllButVouch = facts({
-    verificationState: "verified",
-    markedSteps: ["enroll"],
-  });
+  const tutorAllButVouch = facts({ verificationState: "verified", markedSteps: ["vouch"] });
   assert.equal(
     checklistComplete(buildChecklist("tutor", tutorAllButVouch)),
     false,
     "a mark cannot stand in for the vouch",
   );
-  const tutorComplete = facts({
-    verificationState: "verified",
-    vouched: true,
-    markedSteps: ["enroll"],
-  });
+  const tutorComplete = facts({ verificationState: "verified", vouched: true });
   assert.equal(checklistComplete(buildChecklist("tutor", tutorComplete)), true);
 });
 

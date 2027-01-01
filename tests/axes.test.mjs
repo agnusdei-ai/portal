@@ -11,14 +11,15 @@ import assert from "node:assert/strict";
  * pair appears that would open a route to a child.
  */
 
+// The baseline is a pg_dump, so keywords are upper case.
 const schema = readStripped(
-  new URL("../supabase/migrations/0002_participants.sql", import.meta.url),
-);
+  new URL("../supabase/migrations/0001_baseline.sql", import.meta.url),
+).toLowerCase();
 
 test("there is no participant class for a child", () => {
   const block = schema.slice(
-    schema.indexOf("create type participant_class"),
-    schema.indexOf(");", schema.indexOf("create type participant_class")),
+    schema.indexOf("create type public.participant_class"),
+    schema.indexOf(");", schema.indexOf("create type public.participant_class")),
   );
   for (const banned of ["child", "student", "pupil", "minor", "learner", "kid"]) {
     assert.ok(
@@ -32,8 +33,9 @@ test("there is no participant class for a child", () => {
 });
 
 test("the axis table holds exactly the agreed pairs", () => {
+  const rows = schema.slice(schema.indexOf("insert into public.permitted_axes"));
   const inserted = [
-    ...schema.matchAll(/\('(\w+)',\s*'(\w+)',\s*'[^']*'\)/g),
+    ...rows.slice(0, rows.indexOf(";")).matchAll(/\('(\w+)',\s*'(\w+)',\s*'[^']*'\)/g),
   ].map(([, a, b]) => `${a}->${b}`);
 
   const expected = [
@@ -65,7 +67,7 @@ test("replies are checked against the axes in the database, not only the app", (
 test("teacher and guide require a co-operative's vouch", () => {
   assert.ok(schema.includes("coop_affiliations"), "The vouch table must exist.");
   assert.ok(
-    /class in \('teacher', 'guide'\)/.test(schema),
+    /class = any \(array\['teacher'.*?'guide'/s.test(schema),
     "Only teacher and guide are vouched classes.",
   );
   assert.ok(
@@ -102,7 +104,7 @@ test("a disputed charge suspends the seat it paid for", () => {
   assert.ok(schema.includes("payment_disputes"), "Disputes must be recorded.");
   assert.ok(schema.includes("suspended_at"), "A seat must be suspendable.");
   assert.ok(
-    schema.includes("add value if not exists 'disputed'"),
+    schema.includes("'disputed'"),
     "A consent whose charge was disputed is no longer evidenced and must be markable as such.",
   );
 });

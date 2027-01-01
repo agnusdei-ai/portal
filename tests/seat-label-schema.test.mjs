@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { dbHarness } from "./helpers.mjs";
 
@@ -85,35 +83,5 @@ test(
     });
 
     t.after(() => admin(`drop database if exists ${DB} with (force)`));
-  },
-);
-
-test(
-  "the migration refuses to run over existing consent evidence",
-  { skip: ready() ? false : "no local postgres; set TEST_DATABASE_URL" },
-  (t) => {
-    const LIVE = "seat_label_guard_test";
-    const live = dbHarness(LIVE);
-    const files = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort();
-    const at = files.indexOf("0009_seat_label.sql");
-
-    live.admin(`drop database if exists ${LIVE} with (force)`);
-    live.admin(`create database ${LIVE}`);
-    live.psql(readFileSync("tests/fixtures/auth-stub.sql", "utf8"));
-    for (const file of files.slice(0, at)) live.psql(readFileSync(join("supabase/migrations", file), "utf8"));
-    live.psql(
-      `insert into auth.users (id, email) values ('${ADULT_A}', 'a@test.local');
-       insert into consent.notice_versions (version, sha256) values ('v1', decode('00', 'hex'));
-       insert into consent.consent_records (owner_user_id, notice_version, notice_acknowledged_at, child_account_name)
-       values ('${ADULT_A}', 'v1', now(), 'Synthetic');`,
-    );
-
-    assert.match(
-      refused(() => live.psql(readFileSync("supabase/migrations/0009_seat_label.sql", "utf8"))) ?? "",
-      /needs an owner decision/,
-    );
-    assert.equal(live.psql("select child_account_name from consent.consent_records;").trim(), "Synthetic");
-
-    t.after(() => live.admin(`drop database if exists ${LIVE} with (force)`));
   },
 );

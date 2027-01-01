@@ -30,7 +30,7 @@ test("state-changing requests must come from the site; webhooks are exempt", () 
   assert.equal(originAllowed("POST", "/exchange/new", site, site), true);
   assert.equal(originAllowed("POST", "/exchange/new", "https://evil.example", site), false);
   assert.equal(originAllowed("POST", "/exchange/new", null, site), false);
-  assert.equal(originAllowed("DELETE", "/api/agents/tutors", "https://evil.example", site), false);
+  assert.equal(originAllowed("DELETE", "/api/search", "https://evil.example", site), false);
   assert.equal(originAllowed("GET", "/exchange", "https://evil.example", site), true);
   assert.equal(originAllowed("POST", "/api/webhooks/stripe", null, site), true);
 });

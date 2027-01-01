@@ -1,7 +1,7 @@
 # Configuration comes only from the environment. NEXT_PUBLIC_* values are
 # inlined at build time, so they are build arguments; every secret is a runtime
 # variable and never enters an image layer.
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -12,7 +12,7 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_SOCURE_DOCV_SDK_URL
 RUN npm run build
 
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /app/.next/standalone ./

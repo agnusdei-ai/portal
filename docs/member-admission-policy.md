@@ -23,7 +23,7 @@ These exclusions are *policy invariants*, not risk scores, optional user setting
 
 **Software can assist without being a member.** The owner may use an assistive tool on their own device. Publicly available material may be read by ordinary software where permitted. A narrowly scoped service agent can perform expressly authorized *non-member* tasks such as summarizing published curriculum or diagnosing local security state, under a separate technical capability. But the agent may **not** apply for membership, impersonate a person, acquire a member's session or identity, post or reply *as* a member, accept connections, buy or sell, or approve membership. No unattended synthetic actor may enter the adult Exchange.
 
-The current Portal's `GET /api/agents/tutors` endpoint uses a person's Supabase session for read-only discovery. **That existing implementation must be reviewed and redesigned** before describing it as satisfying this immutable rule: a human session is not an agent credential and does not make a bot an authorized member. Keep future agent capabilities separated from membership sessions.
+The Portal has no agent API and accepts no delegated member session. Any future agent capability must be a separate, non-member permission, never a member session.
 
 **Privacy is compatible with verification.** Verifying the person does not mean exposing their legal name, documents, address, or cryptographic contact identifiers to other members or the public. It does mean authorized admission controls have dependable, independently checked evidence that the applicant is a real person.
 

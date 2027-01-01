@@ -7,7 +7,7 @@ let client: Stripe | null = null;
 export function stripe(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
-  client ??= new Stripe(key, { apiVersion: "2026-09-30.endive" });
+  client ??= new Stripe(key, { apiVersion: "2026-10-28.endive" });
   return client;
 }
 

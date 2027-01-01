@@ -3,8 +3,13 @@ import { redirect } from "next/navigation";
 import { TotpEnroll } from "@/components/auth/TotpEnroll";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui";
+import { signOut } from "./actions";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ signout_error?: string }>;
+}) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -28,6 +33,12 @@ export default async function SettingsPage() {
       <Card className="mt-4">
         <TotpEnroll initiallyEnrolled={enrolled} />
       </Card>
+      <form action={signOut} className="mt-10">
+        {(await searchParams).signout_error ? (
+          <p role="alert" className="mb-2 text-sm">Could not sign out. Please try again.</p>
+        ) : null}
+        <button type="submit" className="text-sm text-ink-soft underline">Sign out</button>
+      </form>
     </div>
   );
 }

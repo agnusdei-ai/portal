@@ -18,6 +18,28 @@ in the Portal. See [messaging guidance](src/app/portal/messaging/page.tsx),
 production deployment claim. The earlier September 30, 2026 target is historical,
 not a current launch commitment. See [CHANGELOG.md](CHANGELOG.md).
 
+### Google sign-in: staging operator checklist
+
+- Obtain approval before changing hosted settings or testing with synthetic accounts.
+  Use an isolated Supabase project and a stable HTTPS staging hostname.
+- In the Google OAuth web client, authorize the staging Portal origin and the
+  Supabase Auth callback `https://<project-ref>.supabase.co/auth/v1/callback`.
+- Configure Supabase's Site URL as the staging Portal origin and allow
+  `https://<staging-host>/auth/callback` in its redirect URLs. Configure the
+  Google provider with its client ID and client secret in Supabase, not in Portal.
+- Set Portal's `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The existing server-only
+  `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` are required for other Portal
+  operations; do not expose or commit them.
+- Verify Google and email sign-in, cancellation, refresh, sign-out, and the
+  existing admission gates with synthetic accounts. Review Supabase identity
+  linking settings and verify that each intended login resolves to the same
+  Supabase user ID. Portal does not merge accounts by email; a separate user ID
+  does not inherit an existing membership. Resolve collisions through a
+  separately approved, authenticated process rather than trusting email claims.
+
+These settings and live Google sign-in are not verified by local mocks.
+
 **Membership:** only genuinely identity-verified humans may be members. Bots,
 AI agents, robots, synthetic personalities, and synthetic representatives of a
 real human are not members and cannot take part as one. Anonymous browsing
@@ -121,12 +143,8 @@ rather than a gap to fill. A class at a co-op is a different object — several
 families, parents present, an institution accountable — which is why
 `class_offering` is carried and private tutoring is not.
 
-What the tutor ruling of 2026-10-09 (option C, staged) adds is one vetted,
-read-only surface beside this rule, not an exception to it: a verified adult
-principal can let their household-owned agent system discover vouched tutors and
-trust signals (`docs/agent-interface.md`). No tutoring sessions, chat, or model
-inference run in the portal, and no identity or reputation records are built for
-it — the vouch remains the only trust fact shown.
+The portal runs no tutoring sessions, chat, or model inference, and builds no
+identity or reputation records; the vouch is the only trust fact shown.
 
 ## The communication waiver
 
@@ -206,10 +224,21 @@ npm run dev
 ```
 
 ```bash
+npm run lint
 npm run typecheck
 npm test          # schema invariants, axes, and listing-content rules
 npm run build
+npm run secret-scan
 ```
+
+CI uses the Node.js version pinned in `package.json` (26.x) and runs PostgreSQL-backed tests with `TEST_DATABASE_URL`.
+TypeScript 6 is used because the current Next.js ESLint integration does not
+support TypeScript 7.
+The production dependency audit blocks high and critical findings; the
+all-dependency audit validates `.github/audit-allowlist.json` and warns about
+recorded, unlisted, or stale advisories. Audit command and report errors fail
+the job. Record exceptions only for irreconcilable constraints, not available
+fixes.
 
 Stripe webhooks locally: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
 The webhook is excluded from the middleware matcher because it is authenticated
@@ -224,7 +253,6 @@ src/
     setup/             age gate, notice, consent, completion
     portal/            seats and license keys
     api/webhooks/      the processor callback that grants consent
-    api/agents/        the tutor phase-B discovery API (docs/agent-interface.md)
   lib/
     consent/           the notice text, its hash, and every consent-record write
     billing/           Stripe, and the funding check §3 requires

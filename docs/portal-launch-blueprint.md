@@ -88,7 +88,7 @@ Supabase encrypts projects at rest by default, and does not recommend Transparen
 | Operator access | Cloudflare Access with multi-factor authentication, separate from member sessions |
 | Agent access | Separately scoped, revocable, non-member permission; never a member session |
 
-The existing tutor discovery API presents the adult's own session cookies. This is a documented gap that must be replaced by a restricted non-member permission before any unattended agent access. Do not extend it until then.
+The tutor discovery API that presented the adult's own session cookies has been removed. Any future agent access needs a restricted non-member permission, never a member session.
 
 ## 5. Agent roster
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "npm vulnerability findings this repo has deliberately decided NOT to fix by upgrading, with the reason recorded here rather than only in a conversation. Follows the portfolio convention from agnusdei-ai/bede's .github/audit-allowlist.json: entries are keyed by advisory ID, not package name, because the sibling findings npm reports on dependents of a vulnerable package are the same advisory. Read today by the dev-chain step of the dependency-audit job in .github/workflows/ci.yml (which warns instead of blocking on dev-chain findings); the production-chain step (npm audit --omit=dev) blocks on ANY high or critical and pays no attention to this file. Every entry needs an id, package, fix_version, reason, and added date. This file is for genuinely irreconcilable constraints, never a shortcut around a fix that could just be taken.",
+  "_comment": "Document genuinely irreconcilable npm findings by advisory ID, with package, fix_version, reason, and added date. The all-dependency audit validates entries and warns about recorded, unlisted, and stale findings. Production high/critical findings block independently of this file.",
   "npm": [
     {
       "id": "GHSA-vfj7-8cjw-p6xm",

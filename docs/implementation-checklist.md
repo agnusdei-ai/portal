@@ -57,7 +57,6 @@
 - `README.md`: current code versus future integration, and remaining licensing decisions.
 - `CHANGELOG.md`: replace elapsed 2026-09-30 launch target and unsupported early beta/security claims.
 - `SECURITY.md`: maintain pre-release status; current Portal replies remain operator-readable.
-- `docs/agent-interface.md`: current authenticated read-only endpoint is **not** a machine entitlement to human membership.
 - `src/lib/docs/content.ts`: human-centered help; no invented agent or messaging-app checks.
 - `docs/messaging-channels.md`: provider choice, assurance boundaries and unresolved channel confirmation.
 - `src/app/portal/messaging/page.tsx`: informational options only; Signal links are verified, Locuto listing pending.
