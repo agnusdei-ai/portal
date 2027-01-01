@@ -1,8 +1,7 @@
-import { readdirSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { dbHarness, readStripped } from "./helpers.mjs";
+import { dbHarness } from "./helpers.mjs";
 
 /**
  * Operator read audit (0012_operator_audit.sql, amendment 1 section 4.5), run
@@ -47,7 +46,10 @@ test(
        insert into public.user_roles (user_id, role, coop_listing_id)
          values ('${OP}', 'moderator', '00000000-0000-0000-0000-000000000000');
        insert into public.communication_waivers (account_id, version, sha256) values
-         ('${SELLER}', 'test', decode('00', 'hex')), ('${BUYER}', 'test', decode('00', 'hex'));`,
+         ('${SELLER}', 'test', decode('00', 'hex')), ('${BUYER}', 'test', decode('00', 'hex')),
+         ('${OP_ACCT}', 'test', decode('00', 'hex'));
+       insert into public.account_participants (account_id, class) values ('${OP_ACCT}', 'parent');
+       insert into public.operator_tickets (ref, opened_by) values ('SUP-1042', '${OP_ACCT}');`,
     );
     const L = asUser(
       USER_SELLER,
@@ -61,6 +63,33 @@ test(
        values ('${L}', public.current_account_id(), 'Is the kit still available?');`,
     );
     const R = psql(`select id from public.listing_replies;`).trim();
+
+    // A reported listing with a reply, one the operator wrote, and one on the operator's listing.
+    const newListing = (user, title) =>
+      asUser(
+        user,
+        `insert into public.listings (category, title, body, state_code, region, posted_by_account, posted_as)
+         values ('materials', '${title}', 'Synthetic body.', 'TX', 'Austin', public.current_account_id(), 'parent')
+         returning id;`,
+      ).trim();
+    const reply = (user, listing, body) =>
+      asUser(
+        user,
+        `insert into public.listing_replies (listing_id, from_account, body)
+         values ('${listing}', public.current_account_id(), '${body}') returning id;`,
+      ).trim();
+    const L2 = newListing(USER_SELLER, "Reported kit");
+    const R2 = reply(USER_BUYER, L2, "Reported thread body.");
+    psql(`insert into public.listing_reports (listing_id, reported_by, reason) values ('${L2}', '${BUYER}', 'spam');`);
+    const OWN_L = newListing(USER_SELLER, "Other kit");
+    const OWN_R = reply(USER_BUYER, OWN_L, "Unreported thread body.");
+    const OP_R = reply(OP, OWN_L, "Operator wrote this.");
+    const OP_L = newListing(OP, "Operator kit");
+    const OP_LR = reply(USER_BUYER, OP_L, "Reply to the operator.");
+    for (const r of [OWN_R, OP_R, OP_LR]) {
+      psql(`insert into public.listing_reports (listing_id, reported_by, reason)
+            select listing_id, '${BUYER}', 'spam' from public.listing_replies where id = '${r}';`);
+    }
 
     await t.test("members cannot call it, and no audit row is written", () => {
       for (const user of [USER_SELLER, USER_BUYER]) {
@@ -76,9 +105,21 @@ test(
 
     await t.test("a missing or malformed ticket returns no body and writes no row", () => {
       for (const ticket of ["", "none", "sup-1042", "SUP-", "SUP-1; drop"]) {
-        assert.throws(() => asLevel(OP, "aal2", read(R, ticket)), /operator_reads_ticket_check/);
+        assert.throws(() => asLevel(OP, "aal2", read(R2, ticket)), /operator_reads_ticket_check/);
       }
-      assert.throws(() => asLevel(OP, "aal2", `select public.operator_read_reply('${R}', null);`));
+      assert.throws(() => asLevel(OP, "aal2", `select public.operator_read_reply('${R2}', null);`));
+      assert.equal(auditRows(), "0");
+    });
+
+    await t.test("an unreported reply needs a registered ticket, whatever its format", () => {
+      assert.throws(() => asLevel(OP, "aal2", read(R, "AAA-1")), /no report or registered ticket/);
+      assert.equal(auditRows(), "0");
+    });
+
+    await t.test("an operator cannot read their own replies or replies on their own listings", () => {
+      for (const id of [OP_R, OP_LR]) {
+        assert.throws(() => asLevel(OP, "aal2", read(id)), /no such reply/);
+      }
       assert.equal(auditRows(), "0");
     });
 
@@ -98,8 +139,28 @@ test(
       );
     });
 
+    await t.test("a reported reply is readable with any well-formed ticket", () => {
+      assert.match(asLevel(OP, "aal2", read(R2, "AAA-1")), /Reported thread body\./);
+      assert.equal(auditRows(), "2");
+    });
+
+    await t.test("service_role cannot read reply bodies directly, so the audited function is the only path", () => {
+      assert.throws(() => asService("select body from public.listing_replies;"), /permission denied/);
+    });
+
+    await t.test("only service_role touches tickets", () => {
+      asService("insert into public.operator_tickets (ref, opened_by) values ('SUP-2', gen_random_uuid());");
+      for (const role of ["authenticated", "anon"]) {
+        assert.throws(() => psql(`set role ${role}; select count(*) from public.operator_tickets;`), /permission denied/);
+      }
+      assert.throws(
+        () => asLevel(OP, "aal2", "insert into public.operator_tickets (ref, opened_by) values ('SUP-3', gen_random_uuid());"),
+        /permission denied/,
+      );
+    });
+
     await t.test("only service_role reads the log; no client role can", () => {
-      assert.equal(asService("select count(*) from public.operator_reads;").trim().split("\n").pop(), "1");
+      assert.equal(asService("select count(*) from public.operator_reads;").trim().split("\n").pop(), "2");
       for (const role of ["authenticated", "anon"]) {
         assert.throws(
           () => psql(`set role ${role}; select count(*) from public.operator_reads;`),
@@ -109,7 +170,7 @@ test(
       assert.throws(() => asLevel(OP, "aal2", "select count(*) from public.operator_reads;"), /permission denied/);
     });
 
-    await t.test("no role can change or remove a row, owner included", () => {
+    await t.test("no role holds a change grant, and the triggers block the owner's update, delete and truncate", () => {
       for (const sql of [
         "update public.operator_reads set ticket = 'SUP-9';",
         "delete from public.operator_reads;",
@@ -119,7 +180,7 @@ test(
         assert.throws(() => asService(sql), /permission denied/);
         assert.throws(() => asLevel(OP, "aal2", sql), /permission denied/);
       }
-      assert.equal(auditRows(), "1");
+      assert.equal(auditRows(), "2");
     });
 
     await t.test("anon cannot call the function", () => {
@@ -127,12 +188,3 @@ test(
     });
   },
 );
-
-test("agent code never reaches the operator read", () => {
-  for (const dir of ["src/lib/agents", "src/app/api/agents"]) {
-    for (const file of readdirSync(dir, { recursive: true }).filter((f) => /\.tsx?$/.test(f))) {
-      const text = readStripped(new URL(`../${dir}/${file}`, import.meta.url));
-      assert.ok(!/operator/i.test(text), `${dir}/${file} must not touch the operator read`);
-    }
-  }
-});

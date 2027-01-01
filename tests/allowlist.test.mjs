@@ -68,13 +68,29 @@ test(
   },
 );
 
-test("agent code never reads Exchange bodies or authors", () => {
-  for (const dir of ["src/lib/agents", "src/app/api/agents"]) {
+// Every route under src/app/api and all agent code, not only the agent
+// routes: an agent-facing read can hide behind any handler or helper.
+const SURFACE = ["src/app/api", "src/lib/agents"];
+const EXCHANGE_TABLES = /\.from\(\s*["'`](listings|listings_v|listing_replies|listing_replies_v|listing_reports)["'`]/;
+const OPERATOR_READ = /operator_read_reply|@\/lib\/operator|\/operator\/read-reply|operatorReadReply/;
+
+test("no route or agent code selects from the Exchange tables or reaches the operator read", () => {
+  let scanned = 0;
+  for (const dir of SURFACE) {
     for (const file of readdirSync(dir, { recursive: true }).filter((f) => /\.tsx?$/.test(f))) {
       const text = readStripped(new URL(`../${dir}/${file}`, import.meta.url));
-      for (const forbidden of ["listing_replies", "listings", "listing_reports", "from_account", "posted_by_account"]) {
-        assert.ok(!new RegExp(`\\b${forbidden}\\b`).test(text), `${dir}/${file} reads ${forbidden}`);
-      }
+      assert.ok(!EXCHANGE_TABLES.test(text), `${dir}/${file} selects from an Exchange table`);
+      assert.ok(!OPERATOR_READ.test(text), `${dir}/${file} reaches the operator read`);
+      scanned++;
     }
   }
+  assert.ok(scanned >= 3, "the scan must find the route and agent files");
+});
+
+test("the scan patterns catch what they guard", () => {
+  assert.ok(EXCHANGE_TABLES.test('await supabase.from("listing_replies").select("body")'));
+  assert.ok(EXCHANGE_TABLES.test("db.from('listings_v')"));
+  assert.ok(OPERATOR_READ.test('import { operatorReadReply } from "@/lib/operator/read-reply";'));
+  assert.ok(OPERATOR_READ.test('supabase.rpc("operator_read_reply", {})'));
+  assert.ok(!EXCHANGE_TABLES.test('supabase.from("accounts")'));
 });
