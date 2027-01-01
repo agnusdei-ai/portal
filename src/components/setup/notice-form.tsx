@@ -1,24 +1,39 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { acknowledgeNotice, IDLE } from "@/lib/setup/actions";
+import { wordWarning } from "@/lib/seat-label";
 import { Alert, Button, Field, Input } from "@/components/ui";
 
 export function NoticeForm() {
   const [state, formAction, pending] = useActionState(acknowledgeNotice, IDLE);
+  const [word, setWord] = useState("");
+  const warning = wordWarning(word);
 
   return (
     <form action={formAction} className="max-w-md space-y-5">
       {state.error ? <Alert>{state.error}</Alert> : null}
 
       <Field
-        label="What should the child's account be called?"
-        hint="This name appears on the purchase screen, so that the consent is tied to the account it authorises."
-        errors={state.fieldErrors?.child_account_name}
+        label="Choose one word for this seat"
+        hint="We add a short code, such as lantern.k7q2. Do not use a child's name, initials, birth date, or school."
+        errors={state.fieldErrors?.seat_word}
       >
-        <Input name="child_account_name" required maxLength={60} placeholder="Cecilia" />
+        <Input
+          name="seat_word"
+          required
+          maxLength={20}
+          placeholder="lantern"
+          value={word}
+          onChange={(e) => setWord(e.target.value)}
+        />
       </Field>
+      {warning ? (
+        <p role="status" className="text-xs text-brand">
+          {warning} Consider a different word.
+        </p>
+      ) : null}
 
       <label className="flex items-start gap-3 text-sm">
         <input

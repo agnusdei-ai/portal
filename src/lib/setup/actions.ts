@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createConsentCheckout } from "@/lib/billing/checkout";
 import { getRecord, openRecord } from "@/lib/consent/record";
 import { mintLicenceToken } from "@/lib/licence";
+import { SEAT_WORD, seatLabel } from "@/lib/seat-label";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireVerifiedAccount } from "@/lib/verification/gate";
 
@@ -24,11 +25,11 @@ export const IDLE: ActionState = { ok: false };
 const RECORD_COOKIE = "adx_consent_record";
 
 const noticeSchema = z.object({
-  child_account_name: z
+  seat_word: z
     .string()
     .trim()
-    .min(1, "A name is required, and it appears on the purchase screen.")
-    .max(60),
+    .toLowerCase()
+    .regex(SEAT_WORD, "Use one word of 2 to 20 letters. It appears on the purchase screen."),
   acknowledged: z.literal("on", {
     error: "The notice must be acknowledged to continue.",
   }),
@@ -56,7 +57,7 @@ export async function acknowledgeNotice(
   formData: FormData,
 ): Promise<ActionState> {
   const parsed = noticeSchema.safeParse({
-    child_account_name: formData.get("child_account_name"),
+    seat_word: formData.get("seat_word"),
     acknowledged: formData.get("acknowledged"),
   });
   if (!parsed.success) {
@@ -70,7 +71,7 @@ export async function acknowledgeNotice(
 
   const recordId = await openRecord({
     ownerUserId: user.id,
-    childAccountName: parsed.data.child_account_name,
+    seatLabel: seatLabel(parsed.data.seat_word),
     acknowledgedAt: new Date(),
   });
 
@@ -115,7 +116,7 @@ export async function startConsentCheckout(
 
   const session = await createConsentCheckout({
     consentRecordId: record.id,
-    childAccountName: record.child_account_name,
+    seatLabel: record.seat_label,
     customerEmail: user.email!,
     origin,
   });
