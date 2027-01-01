@@ -46,3 +46,18 @@ test("one account sees nothing of another's", { skip: ready() ? false : "no loca
     );
   });
 });
+
+test("every table a client can reach has row-level security", { skip: ready() ? false : "no local postgres" }, () => {
+  bootstrap();
+  assert.equal(
+    psql(`select relname from pg_class where relnamespace = 'public'::regnamespace
+          and relkind in ('r','p') and not relrowsecurity;`).trim(),
+    "",
+  );
+  // The consent schema relies on no client being able to enter it.
+  assert.equal(
+    psql(`select has_schema_privilege('anon','consent','usage')
+            or has_schema_privilege('authenticated','consent','usage');`).trim(),
+    "f",
+  );
+});

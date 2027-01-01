@@ -33,7 +33,8 @@ export function loadModule(url) {
  * run as owner proves nothing; every actor query goes through `asUser`.
  *
  * Postgres comes from TEST_DATABASE_URL (CI). Without one, `ready` is false and
- * the caller skips rather than pretends.
+ * the caller skips rather than pretends. With one that does not answer, `ready`
+ * throws: CI must not pass by skipping.
  */
 export function dbHarness(db) {
   const base = process.env.TEST_DATABASE_URL;
@@ -75,7 +76,8 @@ export function dbHarness(db) {
     try {
       psql("postgres", "select 1");
       return true;
-    } catch {
+    } catch (error) {
+      if (base) throw error;
       return false;
     }
   }
