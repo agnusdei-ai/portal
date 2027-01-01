@@ -236,6 +236,6 @@ export const config = {
   matcher: [
     // Everything except static assets — the session still needs refreshing on
     // public pages so the header can show the right state.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!health|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
