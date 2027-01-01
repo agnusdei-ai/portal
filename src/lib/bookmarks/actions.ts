@@ -5,13 +5,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { currentAccountId } from "@/lib/account";
+import { safeNext } from "@/lib/auth/callback";
 import { createClient } from "@/lib/supabase/server";
 
-/** Where each form returns to. A `next` that is not a path is an open door. */
-function safeNext(formData: FormData): string {
-  const next = String(formData.get("next") ?? "/portal/bookmarks");
-  return next.startsWith("/") ? next : "/portal/bookmarks";
-}
+const nextOf = (formData: FormData) => safeNext(String(formData.get("next") ?? "/portal/bookmarks"));
 
 function flag(next: string, flag: string): string {
   return `${next}${next.includes("?") ? "&" : "?"}${flag}`;
@@ -27,7 +24,7 @@ const ID = z.string().uuid();
  * into someone else's collection.
  */
 export async function saveBookmark(formData: FormData): Promise<void> {
-  const next = safeNext(formData);
+  const next = nextOf(formData);
   const accountId = await currentAccountId();
   if (!accountId) redirect(`/login?next=${encodeURIComponent(next)}`);
 
@@ -53,7 +50,7 @@ export async function saveBookmark(formData: FormData): Promise<void> {
 }
 
 export async function setBookmarkNote(formData: FormData): Promise<void> {
-  const next = safeNext(formData);
+  const next = nextOf(formData);
   const accountId = await currentAccountId();
   if (!accountId) redirect(`/login?next=${encodeURIComponent(next)}`);
 
@@ -75,7 +72,7 @@ export async function setBookmarkNote(formData: FormData): Promise<void> {
 }
 
 export async function deleteBookmark(formData: FormData): Promise<void> {
-  const next = safeNext(formData);
+  const next = nextOf(formData);
   const accountId = await currentAccountId();
   if (!accountId) redirect(`/login?next=${encodeURIComponent(next)}`);
 

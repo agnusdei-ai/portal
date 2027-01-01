@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { IDLE, issueLicence } from "@/lib/setup/actions";
+import { issueLicence } from "@/lib/setup/actions";
+import { IDLE } from "@/lib/setup/idle";
 import { Alert, Button } from "@/components/ui";
 
 export function LicenceForm({
@@ -39,8 +40,8 @@ export function LicenceForm({
         {pending
           ? "Issuing…"
           : alreadyIssued
-            ? "Issue a new licence key"
-            : "Issue licence key"}
+            ? "Issue a new license key"
+            : "Issue license key"}
       </Button>
       {alreadyIssued ? (
         <p className="text-xs text-ink-faint">

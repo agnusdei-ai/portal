@@ -2,7 +2,7 @@ import type { ListingReplyView, ListingView } from "@/lib/types";
 
 /**
  * The inbox's one job: take exactly the replies row-level security returned —
- * "reply visible to the two parties" (0001_zones.sql) makes the read the whole
+ * "reply visible to the two parties" (0001_baseline.sql) makes the read the whole
  * permission system — and gather them into conversations threaded by listing.
  * Nothing here filters by participant axis, because the axis is enforced where
  * it belongs, at the write (migration 0002's trigger); what RLS returns is

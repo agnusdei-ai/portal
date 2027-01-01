@@ -1,6 +1,6 @@
 import "server-only";
 
-import { SEAT_CURRENCY, SEAT_PRICE_MINOR, stripe } from "@/lib/billing/stripe";
+import { seatPrice, stripe } from "@/lib/billing/stripe";
 import { consentStatement, NOTICE } from "@/lib/consent/notice";
 
 /**
@@ -10,10 +10,11 @@ import { consentStatement, NOTICE } from "@/lib/consent/notice";
  */
 export async function createConsentCheckout(args: {
   consentRecordId: string;
-  childAccountName: string;
+  seatLabel: string;
   customerEmail: string;
   origin: string;
 }) {
+  const { unitAmount, currency } = await seatPrice();
   return stripe().checkout.sessions.create({
     mode: "payment",
     customer_email: args.customerEmail,
@@ -25,10 +26,10 @@ export async function createConsentCheckout(args: {
         // (counsel-packet-40).
         quantity: 1,
         price_data: {
-          currency: SEAT_CURRENCY,
-          unit_amount: SEAT_PRICE_MINOR,
+          currency,
+          unit_amount: unitAmount,
           product_data: {
-            name: `Locuto household licence — ${args.childAccountName}`,
+            name: `Agnus Dei household seat — ${args.seatLabel}`,
             description:
               "One seat. Completing this purchase is your parental consent for this account.",
           },
@@ -36,9 +37,9 @@ export async function createConsentCheckout(args: {
       },
     ],
     // Load-bearing: the consent statement is on the purchase screen itself, and
-    // the line item above names the child account (parental-consent.md §3).
+    // the line item above names the seat (parental-consent.md §3).
     custom_text: {
-      submit: { message: consentStatement(args.childAccountName) },
+      submit: { message: consentStatement(args.seatLabel) },
     },
     // The processor holds an opaque id only; the retained record is ours.
     metadata: {

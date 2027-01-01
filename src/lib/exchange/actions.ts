@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAal2 } from "@/lib/auth/enforcement";
 import { currentAccountId } from "@/lib/account";
 import {
-  EXCHANGE_IDLE,
   listingSchema,
   replySchema,
   type ExchangeActionState,
@@ -22,8 +21,6 @@ import type { ParticipantClass } from "@/lib/types";
 
 /** No more than this many listings from one account in twenty-four hours. */
 const DAILY_LISTING_LIMIT = 10;
-
-export { EXCHANGE_IDLE };
 
 /**
  * A crypto refusal is recorded as well as returned (spec art_ztdch8TP,
@@ -42,7 +39,7 @@ async function recordCryptoRefusal(accountId: string | null): Promise<void> {
     });
     for (const message of errors) console.error(`abuse event not recorded: ${message}`);
   } catch (error) {
-    console.error("abuse event not recorded:", error);
+    console.error("abuse event not recorded:", error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -83,7 +80,7 @@ export async function createListing(
   if (!accountId) {
     return {
       ok: false,
-      error: "Posting needs a household licence. Browsing is free and always will be.",
+      error: "Posting needs a household license. Browsing is free and always will be.",
     };
   }
 
@@ -159,7 +156,7 @@ export async function replyToListing(
 
   const accountId = await currentAccountId();
   if (!accountId) {
-    return { ok: false, error: "Replying needs a household licence." };
+    return { ok: false, error: "Replying needs a household license." };
   }
 
   await requireVerifiedAccount(accountId);

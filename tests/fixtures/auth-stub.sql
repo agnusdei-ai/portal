@@ -21,6 +21,11 @@ language sql stable as $$
   select nullif(current_setting('request.jwt.claims', true)::jsonb->>'role', '');
 $$;
 
+create or replace function auth.jwt() returns jsonb
+language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+$$;
+
 -- Roles are cluster-wide but each test file bootstraps its own database
 -- concurrently, so racing clients collide on shared catalog state in two
 -- ways: concurrent `create role` raises unique_violation (23505) on the
@@ -54,6 +59,9 @@ do $$
           exception when duplicate_object or unique_violation then null;
           end;
         end if;
+        -- Supabase's service role bypasses RLS; a stub that did not would test a
+        -- weaker agent than production runs.
+        alter role service_role bypassrls;
 
         -- Run BEFORE the migrations, as Supabase's own grants are: default
         -- privileges cover every table a later migration creates, and a

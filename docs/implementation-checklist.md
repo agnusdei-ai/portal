@@ -25,7 +25,7 @@
 | P03 | Product + safety | First-contact request: fixed interest types with no user-written message | No plaintext pre-chat sensitive material |
 | P04 | Safety + security | Request expiry, sender limits, decline/block and reporting policy | Verified actors only; abuse tests |
 | P05 | Security + identity vendor | Identity assurance: define liveness, synthetic-ID and impersonation detection, uniqueness, expiry, recheck, revocation and manual re-verification | Verified flag is evidence-backed and not permanently trusted by default |
-| P06 | Platform + security | Human-vs-machine separation: a machine cannot hold/reuse a member cookie; retire or redesign the existing agent API's direct session delegation | Agent access only via separately scoped, non-member permission |
+| P06 | Platform + security | Human-vs-machine separation: a machine cannot hold/reuse a member cookie; the session-delegating agent API is removed | Agent access only via separately scoped, non-member permission |
 | P07 | Product + security | Human-action approval and anti-automation measures for protected writes | Bots cannot act as Exchange participants even through scripts or proxy calls |
 | P08 | Legal + safety | Abuse reporting and message evidence for future E2EE | Reporting does not grant a hidden operator reader |
 | P09 | Legal + finance | Marketplace payments not supported in v1; later use reviewed processor | Consent/payment terms remain separate |
@@ -42,7 +42,7 @@
 
 - [ ] **W01 — Copy and stale-doc review**: rewrite visitor and member screens, remove old beta/release-date claims, make current unencrypted-reply disclosure conspicuous; align README, changelog, help and security guidance.
 - [ ] **W02 — Human admission contract**: encode [membership policy](member-admission-policy.md), single person as principal, approved verification outcomes, failure/revocation states and machine exclusion. Add database, route and session tests.
-- [ ] **W03 — Agent credential separation**: remove capability for an agent to act using a member's full session; replace read-only discovery with explicit, revocable, narrowly scoped non-member access only when authorized. No agent initiation of member activity.
+- [x] **W03 — Agent credential separation**: the session-cookie discovery API is removed, so no agent acts with a member's session. Any future agent access must be explicit, revocable, narrowly scoped and non-member, and only when authorized. No agent initiation of member activity.
 - [ ] **W04 — Governing protocol alignment**: update the private Locuto specification and reconcile privacy, first contact, consent and abuse rules, without weakening child protection.
 - [ ] **W05 — Adult-only interest requests**: model request/accept/decline/expiry in a separate store with RLS, server-side gates and fixed-format content. No automated member actions.
 - [ ] **W06 — Optional messaging guidance**: functional choice page, Signal official download links, and Locuto App Store link only after release. Never force a provider at signup.
@@ -57,7 +57,6 @@
 - `README.md`: current code versus future integration, and remaining licensing decisions.
 - `CHANGELOG.md`: replace elapsed 2026-09-30 launch target and unsupported early beta/security claims.
 - `SECURITY.md`: maintain pre-release status; current Portal replies remain operator-readable.
-- `docs/agent-interface.md`: current authenticated read-only endpoint is **not** a machine entitlement to human membership.
 - `src/lib/docs/content.ts`: human-centered help; no invented agent or messaging-app checks.
 - `docs/messaging-channels.md`: provider choice, assurance boundaries and unresolved channel confirmation.
 - `src/app/portal/messaging/page.tsx`: informational options only; Signal links are verified, Locuto listing pending.

@@ -11,7 +11,7 @@ Changes to Agnus Dei Portal are recorded here when the corresponding code and te
 
 ### Current boundaries
 - The Exchange currently stores replies in the Portal; **they are not end-to-end encrypted**, and the service operator can read them.
-- The verified-adult account workflow, permitted exchange roles, communication waiver, per-child consent/licensing model, and narrow tutor discovery API are separate functions; they do not mean tutor sessions or private messaging are hosted here.
+- The verified-adult account workflow, permitted exchange roles, communication waiver, per-child consent/licensing model are separate functions; they do not mean tutor sessions or private messaging are hosted here.
 - Co-op member rosters and children's learning records do not belong in the hosted Portal.
 - No general-availability date or certification is asserted. Security and deployment readiness require their own evidence.
 

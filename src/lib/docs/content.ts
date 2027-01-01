@@ -2,10 +2,7 @@ import type { OnboardingPersona } from "@/lib/types";
 
 /**
  * The per-persona guides (spec art_ztdch8TP, "Personas and guided onboarding").
- * Plain language on purpose: the reader is on their first day. The tutor
- * persona's docs ship with phase B (option C, ruled 2026-10-09): the same
- * trust path as every persona, plus the agent-interface guide for
- * household-systems integrators.
+ * Plain language on purpose: the reader is on their first day.
  */
 
 export type DocSection = { heading: string; body: string[] };
@@ -53,7 +50,7 @@ export const DOC_SETS: PersonaDocs[] = [
           {
             heading: "What we keep, and what we never see",
             body: [
-              "The Portal keeps account and consent records, one licence per child, and resources you save. Your child's study records belong on household-controlled devices, not in a public directory.",
+              "The Portal keeps account and consent records, one license per child, and resources you save. Your child's study records belong on household-controlled devices, not in a public directory.",
               CERTIFIES_ADULTHOOD,
               STANDING_IS_EARNED,
             ],
@@ -284,13 +281,13 @@ export const DOC_SETS: PersonaDocs[] = [
   {
     persona: "tutor",
     label: "For tutors",
-    intro: "How identity checks, co-op confirmation and tutor discovery fit together.",
+    intro: "How identity checks and co-op confirmation fit together.",
     docs: [
       {
         slug: "tutor-onboarding",
         persona: "tutor",
         title: "Tutor onboarding",
-        intro: "The path from a paid household account to a household agent system that can find your standing.",
+        intro: "The path from a paid household account to a co-op vouch.",
         sections: [
           {
             heading: "The order of things",
@@ -299,44 +296,12 @@ export const DOC_SETS: PersonaDocs[] = [
               "Then vouching: an identified co-operative names you as one of its tutors. That vouch — not the platform — is what elevates your account to the tutor's teaching class, the same class an educator's vouch grants. The platform does not credential tutors: a co-operative's vouch is what elevates your account, and it can be revoked by the co-operative that made it, with the class going with it.",
               CERTIFIES_ADULTHOOD,
               STANDING_IS_EARNED,
-              "Then, and only then, the agent: point the tutoring system you own at the portal's vetted discovery API. It answers as you, only while you are signed in, and only with trust signals.",
             ],
           },
           {
             heading: "What the portal never does",
             body: [
-              "The portal does not tutor. Your tutoring configuration — how your agent works, what it says, when it runs — and every tutoring session live in household-owned systems. The portal keeps no table for any of it, on purpose: there is nothing here to enroll into, and nothing here that could leak how you teach.",
-              "The portal does not host an assistant for tutors either. That idea waits on its own specification and safety review; the API that exists today is discovery and standing, read-only.",
-            ],
-          },
-        ],
-      },
-      {
-        slug: "tutor-agent-interface",
-        persona: "tutor",
-        title: "The agent-interface guide",
-        intro: "A technical guide to the limited tutor discovery API and its current restrictions.",
-        sections: [
-          {
-            heading: "Enrollment: the session is the credential",
-            body: [
-              "The current API has no API keys; it uses an adult's existing Portal session. This is a known limitation, not permission to give an automated agent your member identity. Bots and synthetic representatives cannot be members, and the API must move to separately scoped, non-member credentials before unattended agent use is approved.",
-              "Today the API checks for a signed-in, verified adult, plus the extra sign-in code when enrolled. It responds with one of three documented errors if access is denied. This read-only endpoint does not authorize an agent to post, reply, or represent you as a member.",
-            ],
-          },
-          {
-            heading: "What the API returns — trust signals, never identity PII",
-            body: [
-              "GET /api/agents/tutors returns standing: an opaque account handle, the vouch classes held, when each vouch was made, and the co-operative that made it — its own published name and region, nothing more. It also returns which communication axes connect you to them.",
-              "What it never returns: names, contact details, addresses, birthdates, document data, or any other person's verification state. The response is marked no-store, so trust data about other adults does not sit in caches. Your agent does not need more than this to answer \"who is vouched, by whom, and can we talk?\" — if a build asks for more, the build is asking the wrong question.",
-            ],
-          },
-          {
-            heading: "The boundary: tutoring runs in household systems",
-            body: [
-              "The Portal ends its role at discovery. Tutoring sessions, schedules and student records stay with household-owned systems. The Portal-to-Locuto connection is planned, not active; Exchange replies currently stay in the Portal and are not end-to-end encrypted.",
-              CERTIFIES_ADULTHOOD,
-              STANDING_IS_EARNED,
+              "The portal does not tutor. Your tutoring configuration and every tutoring session live in household-owned systems. The portal keeps no table for any of it, on purpose: there is nothing here that could leak how you teach.",
             ],
           },
         ],

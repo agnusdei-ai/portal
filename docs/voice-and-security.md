@@ -23,7 +23,6 @@ Identity verification does **not** require publishing a person's legal name, pri
 - Household learning records, co-op family rosters, children's progress and Locuto identifiers do not belong in the hosted Portal.
 - Verification checks an adult's identity; it is not a teaching credential, background check or Locuto peer authentication.
 - Bede consent/licensing is separate from adult Exchange participation.
-- The existing read-only tutor discovery API currently uses the adult's authenticated session. That design needs further review before unattended agent access can meet the human-only membership policy.
 
 ## Prefer these words
 
@@ -35,7 +34,6 @@ Identity verification does **not** require publishing a person's legal name, pri
 | Verification principal | Verified adult |
 | Vouching | A co-op confirms your role |
 | License seat | Bede license (one per child) |
-| Enrol agent system | Read the tutor discovery guide |
 | No results returned | No matches yet. Try another search. |
 
 Do not rename database columns, API fields, consent records or security states solely to change the visible wording.

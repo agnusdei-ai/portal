@@ -75,7 +75,9 @@ export function dbHarness(db) {
     try {
       psql("postgres", "select 1");
       return true;
-    } catch {
+    } catch (err) {
+      // In CI a dead database must fail the run, not skip every invariant.
+      if (process.env.CI) throw err;
       return false;
     }
   }

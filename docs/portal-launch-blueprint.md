@@ -88,7 +88,7 @@ Supabase encrypts projects at rest by default, and does not recommend Transparen
 | Operator access | Cloudflare Access with multi-factor authentication, separate from member sessions |
 | Agent access | Separately scoped, revocable, non-member permission; never a member session |
 
-The existing tutor discovery API presents the adult's own session cookies. This is a documented gap that must be replaced by a restricted non-member permission before any unattended agent access. Do not extend it until then.
+The tutor discovery API that presented the adult's own session cookies has been removed. Any future agent access needs a restricted non-member permission, never a member session.
 
 ## 5. Agent roster
 
@@ -153,7 +153,7 @@ Use separate tokens by task. Binding a Secrets Store secret to a Worker requires
 | Phase | Outcome | Exit gate |
 |---|---|---|
 | 0. Decisions | Seat-label decision confirmed. Still open: where Bede runs, product framing and price, curriculum support method | Decisions recorded in the specification; landing page privacy copy corrected or removed |
-| 1. Foundations | Reviewed MFA, abuse-control, and CI branches merged; human-admission contract; session delegation removed from the agent API | Tests for human exclusion and RLS isolation pass |
+| 1. Foundations | Reviewed MFA, abuse-control, and CI branches merged; human-admission contract; the session-delegating agent API removed | Tests for human exclusion and RLS isolation pass |
 | 2. Seat label | Migration, generator, forms, types, notice version bump, RLS, log-scrub, and agent-surface tests | No child name column remains; notice hash updated |
 | 3. Catalog | Staging, validation, human review; seed of about 50 reviewed records | Every record sourced, reviewed, and link-checked |
 | 4. Hosting | Cloudflare edge, Render origin locked to Cloudflare, Supabase network restrictions, monitoring, runbooks | Security evidence pinned to the deployed commit |

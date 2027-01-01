@@ -47,7 +47,7 @@ export default async function StartPage() {
         .eq("mine", true),
     ]);
 
-  // Replies are RLS-scoped (0001_zones.sql): the caller sees exactly the ones
+  // Replies are RLS-scoped (0001_baseline.sql): the caller sees exactly the ones
   // they are a party of, so one row is proof enough of participation.
   const { data: replies } = await supabase.from("listing_replies").select("id").limit(1);
 
@@ -107,7 +107,7 @@ export default async function StartPage() {
         <Card className="mt-4 border-brand/40">
           <h3 className="font-medium">You&apos;re all set with these steps.</h3>
           <p className="mt-1 max-w-xl text-sm text-ink-soft">
-            You can return to your home page to manage licences,
+            You can return to your home page to manage licenses,
             saved resources and Exchange replies.
           </p>
         </Card>

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 
+import { refuseIfSeatCapFull } from "@/lib/billing/seat-cap";
 import { instrumentEstablishesParent, stripe } from "@/lib/billing/stripe";
 import {
   findByProcessorReference,
@@ -18,7 +19,7 @@ import { createServiceClient } from "@/lib/supabase/server";
  * account and key material are created only after consent, because creating them
  * first is collection before consent and no later consent cures it. The portal
  * never creates a child account at all, so what is issued here is a seat: a
- * licence the household build presents in order to run.
+ * license the household build presents in order to run.
  */
 export async function POST(request: NextRequest) {
   const signature = request.headers.get("stripe-signature");
@@ -132,11 +133,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // No licence token here. Minting one in a webhook means a secret coming into
+  // No license token here. Minting one in a webhook means a secret coming into
   // existence with nobody present to receive it, and the only places left to put
   // it are this table in plaintext or the processor's metadata, which is a third
   // party holding a credential to a household's own software. The parent mints
-  // it from an authenticated session instead; see src/lib/setup/licence-action.ts.
+  // it from an authenticated session instead; see src/lib/setup/actions.ts.
   const { data: seat, error } = await db
     .from("seats")
     .insert({ account_id: account.id, state: "active" })
@@ -144,9 +145,23 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error || !seat) {
-    // Fail loudly rather than acknowledging. Stripe retries on a 500, and a
-    // charged parent without a seat is the one outcome that must not be kept
-    // quietly.
+    const capFull = await refuseIfSeatCapFull({
+      capHit: async () => (await db.rpc("seat_cap_hit", { acct: account.id })).data ?? null,
+      refund: () =>
+        stripe().refunds.create(
+          { payment_intent: paymentIntentId },
+          { idempotencyKey: `seat-cap-${paymentIntentId}` },
+        ),
+      refuse: () =>
+        refuseConsent({
+          recordId: consentRecordId,
+          reason: "seat_cap_reached",
+          processorReference: paymentIntentId,
+        }),
+    });
+    if (capFull) return NextResponse.json({ received: true, consent: "refused" });
+    // Any other failure: fail loudly. Stripe retries on a 500, and a charged
+    // parent without a seat must not be kept quietly.
     return NextResponse.json(
       { error: error?.message ?? "seat not issued" },
       { status: 500 },
@@ -185,7 +200,8 @@ async function handleDisputeOrRefund(event: Stripe.Event) {
   if (!paymentIntent) return NextResponse.json({ received: true });
 
   const record = await findByProcessorReference(paymentIntent);
-  if (!record) return NextResponse.json({ received: true });
+  // A refusal we issued refunds its own charge; that echo is not a dispute.
+  if (!record || record.state === "refused") return NextResponse.json({ received: true });
 
   const kind = event.type === "charge.dispute.created" ? "dispute" : "refund";
   const db = createServiceClient();

@@ -1,5 +1,5 @@
 /**
- * Hand-maintained mirror of supabase/migrations/0001_zones.sql.
+ * Hand-maintained mirror of supabase/migrations/0001_baseline.sql.
  *
  * Row types must stay `type` aliases rather than `interface`. An interface has
  * no implicit index signature, so it silently fails supabase-js's GenericSchema
@@ -11,7 +11,7 @@
  */
 
 export type SeatState = "active" | "revoked";
-export type PortalRole = "account_owner" | "coop_director" | "moderator";
+export type PortalRole = "account_owner" | "coop_director" | "moderator" | "catalog_reviewer";
 export type BedeSupport = "native" | "assisted" | "unsupported";
 export type ListingCategory =
   | "materials"
@@ -75,8 +75,14 @@ export type Curriculum = {
   grade_min: string | null;
   grade_max: string | null;
   philosophy: string | null;
-  description: string | null;
-  bede_support: BedeSupport;
+  url: string | null;
+  // Null until a published source supports a claim (DECISIONS.md).
+  bede_support: BedeSupport | null;
+  faith_content: boolean;
+  source_url: string | null;
+  retrieved_on: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   created_at: string;
 };
 
@@ -85,7 +91,11 @@ export type ResourceLink = {
   title: string;
   url: string;
   subject: string | null;
-  description: string | null;
+  faith_content: boolean;
+  source_url: string | null;
+  retrieved_on: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   created_at: string;
 };
 
@@ -99,7 +109,7 @@ export type CoopListing = {
   meeting_day: string | null;
   enquiry_ref: string;
   is_listed: boolean;
-  // 0005_coop_geo.sql — coarse, director-published meeting areas; never a
+  // 0001_baseline.sql — coarse, director-published meeting areas; never a
   // street address or postcode (docs/portal.md §7).
   meeting_area_lat: number | null;
   meeting_area_lng: number | null;
@@ -170,7 +180,7 @@ export type ConsentRecord = {
   notice_acknowledged_at: string;
   consent_completed_at: string | null;
   processor_reference: string | null;
-  child_account_name: string;
+  seat_label: string;
   method: ConsentMethod;
   state: ConsentState;
   refusal_reason: string | null;
@@ -217,7 +227,7 @@ export type PaymentDispute = {
 };
 
 /**
- * The persona checklist (0007_onboarding.sql). The account's persona choice
+ * The persona checklist (0001_baseline.sql). The account's persona choice
  * and the ids of self-markable steps it marked done; every derived step's
  * state is read from its own table at render time and never stored here.
  */
@@ -230,7 +240,7 @@ export type OnboardingChecklist = {
 
 /**
  * The outcome of the Socure ID+ / DocV evaluation — an attestation, never an
- * identity. 0003_verification.sql is the source of truth for the column
+ * identity. 0001_baseline.sql is the source of truth for the column
  * allowlist; tests/schema-invariants.test.mjs fails if this row ever gains a
  * column that could hold a name, birthdate, address, document image or number.
  */
@@ -304,7 +314,9 @@ export interface Database {
       listings_v: { Row: ListingView; Relationships: [] };
       listing_replies_v: { Row: ListingReplyView; Relationships: [] };
     };
-    Functions: { [_ in never]: never };
+    Functions: {
+      seat_cap_hit: { Args: { acct: string; except_seat?: string }; Returns: number | null };
+    };
     Enums: {
       seat_state: SeatState;
       portal_role: PortalRole;

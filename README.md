@@ -143,12 +143,8 @@ rather than a gap to fill. A class at a co-op is a different object — several
 families, parents present, an institution accountable — which is why
 `class_offering` is carried and private tutoring is not.
 
-What the tutor ruling of 2026-10-09 (option C, staged) adds is one vetted,
-read-only surface beside this rule, not an exception to it: a verified adult
-principal can let their household-owned agent system discover vouched tutors and
-trust signals (`docs/agent-interface.md`). No tutoring sessions, chat, or model
-inference run in the portal, and no identity or reputation records are built for
-it — the vouch remains the only trust fact shown.
+The portal runs no tutoring sessions, chat, or model inference, and builds no
+identity or reputation records; the vouch is the only trust fact shown.
 
 ## The communication waiver
 
@@ -221,8 +217,7 @@ remaining decisions and follow-up changes.
 ```bash
 npm install
 cp .env.example .env.local
-psql "$DATABASE_URL" -f supabase/migrations/0001_zones.sql
-psql "$DATABASE_URL" -f supabase/migrations/0002_participants.sql
+psql "$DATABASE_URL" -f supabase/migrations/0001_baseline.sql
 psql "$DATABASE_URL" -f supabase/seed.sql
 npm run dev
 ```
@@ -257,15 +252,13 @@ src/
     setup/             age gate, notice, consent, completion
     portal/            seats and license keys
     api/webhooks/      the processor callback that grants consent
-    api/agents/        the tutor phase-B discovery API (docs/agent-interface.md)
   lib/
     consent/           the notice text, its hash, and every consent-record write
     billing/           Stripe, and the funding check §3 requires
     exchange/          axes, listing rules, waiver, actions
     db.ts              direct Postgres, for the consent schema only
 supabase/
-  migrations/0001_zones.sql
-  migrations/0002_participants.sql
+  migrations/0001_baseline.sql
 tests/                 the invariants that keep the prohibitions structural
 ```
 

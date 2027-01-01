@@ -1,9 +1,10 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { createClient } from "@/lib/supabase/server";
 import { getRecord } from "@/lib/consent/record";
 import { consentStatement } from "@/lib/consent/notice";
-import { SEAT_CURRENCY, SEAT_PRICE_MINOR } from "@/lib/billing/stripe";
+import { seatPrice } from "@/lib/billing/stripe";
 import { ConsentForm } from "@/components/setup/consent-form";
 import { Alert, Card } from "@/components/ui";
 
@@ -16,14 +17,18 @@ export default async function ConsentPage({
   const recordId = (await cookies()).get("adx_consent_record")?.value;
   if (!recordId) redirect("/setup/notice");
 
+  const {
+    data: { user },
+  } = await (await createClient()).auth.getUser();
   const record = await getRecord(recordId);
-  if (!record) redirect("/setup/notice");
+  if (!record || record.owner_user_id !== user?.id) redirect("/setup/notice");
   if (record.state === "granted") redirect("/portal");
 
+  const { unitAmount, currency } = await seatPrice();
   const price = new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: SEAT_CURRENCY.toUpperCase(),
-  }).format(SEAT_PRICE_MINOR / 100);
+    currency: currency.toUpperCase(),
+  }).format(unitAmount / 100);
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16">
@@ -50,10 +55,10 @@ export default async function ConsentPage({
 
       <Card className="mt-8">
         <p className="text-sm leading-relaxed text-ink">
-          {consentStatement(record.child_account_name)}
+          {consentStatement(record.seat_label)}
         </p>
         <p className="mt-4 text-sm text-ink-soft">
-          The licence is {price}, charged once. The charge is what verifies that a
+          The seat is {price}, charged once. The charge is what verifies that a
           parent gave consent, because your card issuer notifies you of it, so it
           is a real charge rather than a hold.
         </p>
@@ -67,7 +72,7 @@ export default async function ConsentPage({
       </Card>
 
       <p className="mt-6 text-xs text-ink-faint">
-        The account for {record.child_account_name} is created after this step,
+        The account for {record.seat_label} is created after this step,
         never before it.
       </p>
     </div>
