@@ -308,6 +308,9 @@ export interface Database {
     };
     Functions: {
       close_my_listings: { Args: { target?: string | null }; Returns: number };
+      expire_listings: { Args: Record<string, never>; Returns: number };
+      purge_expired_replies: { Args: Record<string, never>; Returns: number };
+      keep_my_thread: { Args: { target: string; keep?: boolean }; Returns: undefined };
     };
     Enums: {
       seat_state: SeatState;
