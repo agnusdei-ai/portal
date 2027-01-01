@@ -54,7 +54,9 @@ export default async function CurriculumPage({
               <Card className="h-full">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold">{c.title}</h2>
+                    <h2 className="text-lg font-semibold">
+                      {c.url ? <a href={c.url} className="underline">{c.title}</a> : c.title}
+                    </h2>
                     <p className="text-sm text-ink-faint">{c.publisher}</p>
                   </div>
                   <SupportBadge level={c.bede_support} />

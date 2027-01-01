@@ -3,30 +3,31 @@
 -- to put such a thing.
 
 insert into public.curricula
-  (slug, title, publisher, subject, grade_min, grade_max, philosophy, description, bede_support)
+  (slug, title, publisher, subject, grade_min, grade_max, philosophy, description, faith_content)
 values
   ('saxon-math-7-6', 'Saxon Math 7/6', 'Saxon', 'Math', '6', '7', 'traditional',
-   'Incremental development with continual review.', 'native'),
+   'Incremental development with continual review.', false),
   ('saxon-algebra-1', 'Algebra 1', 'Saxon', 'Math', '8', '10', 'traditional',
-   'Standard first-year algebra with Saxon''s spiral review.', 'native'),
+   'Standard first-year algebra with Saxon''s spiral review.', false),
   ('rod-staff-english-5', 'Building Christian English 5', 'Rod & Staff', 'Language Arts', '5', '5', 'traditional',
-   'Rigorous grammar and composition with a heavy diagramming emphasis.', 'native'),
+   'Rigorous grammar and composition with a heavy diagramming emphasis.', true),
   ('memoria-latina-christiana', 'Latina Christiana I', 'Memoria Press', 'Latin', '3', '6', 'classical',
-   'Introductory ecclesiastical Latin with weekly vocabulary and grammar forms.', 'native'),
+   'Introductory ecclesiastical Latin with weekly vocabulary and grammar forms.', true),
   ('memoria-famous-men-rome', 'Famous Men of Rome', 'Memoria Press', 'History', '4', '6', 'classical',
-   'Narrative Roman history through biography.', 'assisted'),
+   'Narrative Roman history through biography.', false),
   ('apologia-astronomy', 'Exploring Creation: Astronomy', 'Apologia', 'Science', 'K', '6', 'charlotte-mason',
-   'Elementary astronomy built around notebooking and narration.', 'assisted'),
+   'Elementary astronomy built around notebooking and narration.', false),
   ('story-of-the-world-1', 'The Story of the World, Vol. 1', 'Well-Trained Mind Press', 'History', '1', '4', 'classical',
-   'Ancient history read aloud, with narration and mapwork.', 'native'),
+   'Ancient history read aloud, with narration and mapwork.', false),
   ('baltimore-catechism-1', 'Baltimore Catechism No. 1', 'TAN Books', 'Religion', '3', '6', 'traditional',
-   'Question-and-answer catechesis in the traditional form.', 'assisted'),
+   'Question-and-answer catechesis in the traditional form.', true),
   ('traditional-logic-1', 'Traditional Logic I', 'Memoria Press', 'Logic', '8', '10', 'classical',
-   'Formal deductive logic: terms, propositions and syllogisms.', 'assisted'),
+   'Formal deductive logic: terms, propositions and syllogisms.', false),
   ('artistic-pursuits-k3', 'Artistic Pursuits K-3', 'Artistic Pursuits', 'Art', 'K', '3', 'charlotte-mason',
-   'Studio art paired with picture study.', 'unsupported')
+   'Studio art paired with picture study.', false)
 on conflict (slug) do nothing;
 
+-- None of these links is faith material.
 insert into public.resource_links (title, url, subject, description)
 values
   ('Project Gutenberg', 'https://www.gutenberg.org', 'Literature',

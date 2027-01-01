@@ -76,7 +76,9 @@ export type Curriculum = {
   grade_max: string | null;
   philosophy: string | null;
   description: string | null;
-  bede_support: BedeSupport;
+  bede_support: BedeSupport | null;
+  url: string | null;
+  faith_content: boolean;
   created_at: string;
 };
 
@@ -86,6 +88,7 @@ export type ResourceLink = {
   url: string;
   subject: string | null;
   description: string | null;
+  faith_content: boolean;
   created_at: string;
 };
 

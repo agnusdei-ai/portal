@@ -373,6 +373,8 @@ test("migrations create only the allowlisted tables", () => {
     "onboarding_checklists",
     // 0010 — contract terms; no learner data
     "entitlements",
+    // 0014 — published-source catalog metadata awaiting human review
+    "catalog_candidates",
   ]);
   const created = [...[...migrationSql.values()].join("\n").matchAll(
     /create table (?:if not exists )?(?:public\.|consent\.)?(\w+)/g,
