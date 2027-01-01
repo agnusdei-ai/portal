@@ -11,8 +11,16 @@ export function stripe(): Stripe {
   return client;
 }
 
-/** One seat, in the smallest currency unit. Must be non-zero: see checkout.ts. */
-export const SEAT_PRICE_MINOR = Number(process.env.SEAT_PRICE_MINOR ?? 4900);
+/**
+ * One seat, in the smallest currency unit. The price is contract data
+ * (DECISIONS.md), so it is configured and never defaulted. It must be non-zero:
+ * see checkout.ts.
+ */
+export function seatPrice(): number {
+  const amount = Number(process.env.SEAT_PRICE_MINOR);
+  if (!Number.isInteger(amount) || amount <= 0) throw new Error("SEAT_PRICE_MINOR is not set");
+  return amount;
+}
 export const SEAT_CURRENCY = process.env.SEAT_CURRENCY ?? "usd";
 
 export { instrumentEstablishesParent } from "@/lib/billing/instrument";
