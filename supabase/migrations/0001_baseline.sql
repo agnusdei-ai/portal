@@ -215,6 +215,25 @@ CREATE FUNCTION public.directs_coop(target_coop uuid) RETURNS boolean
 $$;
 
 --
+-- Name: keep_removed(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+-- An author can update their own listing, so without this they could undo a removal or
+-- fake one with no log row. Client roles never move a listing into or out of 'removed'; only
+-- moderate_listing (a definer function, so not running as a client role) does.
+CREATE FUNCTION public.keep_removed() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+begin
+  if (old.state = 'removed') <> (new.state = 'removed')
+     and current_user in ('anon', 'authenticated', 'service_role') then
+    raise exception 'only moderate_listing changes a listing to or from removed';
+  end if;
+  return new;
+end
+$$;
+
+--
 -- Name: enforce_listing_class(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -397,6 +416,22 @@ CREATE FUNCTION public.has_role(target public.portal_role) RETURNS boolean
 $$;
 
 --
+-- Name: moderator_aal2(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+-- The one definition of who may moderate: a current, unscoped moderator role (read live,
+-- so a revoked moderator loses access at once) in a session that passed the second factor.
+CREATE FUNCTION public.moderator_aal2() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
+     and exists (
+       select 1 from public.user_roles
+        where user_id = auth.uid() and role = 'moderator' and coop_listing_id is null);
+$$;
+
+--
 -- Name: holds_class(uuid, public.participant_class); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -439,6 +474,59 @@ CREATE FUNCTION public.is_my_reply(target uuid) RETURNS boolean
 $$;
 
 --
+-- Name: moderate_listing(uuid, public.listing_state); Type: FUNCTION; Schema: public; Owner: -
+--
+
+-- The only way a moderator changes a listing. The actor is the authenticated identity,
+-- never a parameter, and the change is logged in the same transaction.
+CREATE FUNCTION public.moderate_listing(listing uuid, new_state public.listing_state) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+begin
+  if not moderator_aal2() then
+    raise exception 'moderation needs a moderator in a multi-factor session';
+  end if;
+  if new_state not in ('removed', 'active') then
+    raise exception 'a moderator removes or restores a listing';
+  end if;
+  update public.listings set state = new_state
+   where id = listing
+     and ((new_state = 'removed' and state <> 'removed') or (new_state = 'active' and state = 'removed'));
+  if not found then
+    raise exception 'nothing to change on that listing';
+  end if;
+  insert into public.moderation_actions (moderator_user_id, listing_id, action)
+  values (auth.uid(), listing, case new_state when 'removed' then 'remove' else 'restore' end);
+end
+$$;
+
+--
+-- Name: resolve_report(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.resolve_report(report uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  target uuid;
+begin
+  if not moderator_aal2() then
+    raise exception 'moderation needs a moderator in a multi-factor session';
+  end if;
+  update public.listing_reports set resolved_at = now()
+   where id = report and resolved_at is null
+  returning listing_id into target;
+  if target is null then
+    raise exception 'no open report with that id';
+  end if;
+  insert into public.moderation_actions (moderator_user_id, listing_id, report_id, action)
+  values (auth.uid(), target, report, 'resolve_report');
+end
+$$;
+
+--
 -- Name: operator_read_replies(uuid, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -449,7 +537,7 @@ CREATE FUNCTION public.operator_read_replies(listing uuid, ticket text DEFAULT N
 declare
   why text;
 begin
-  if auth.uid() is null or not has_role('moderator') or coalesce(auth.jwt() ->> 'aal', '') <> 'aal2' then
+  if not moderator_aal2() then
     raise exception 'operator reads need a moderator in a multi-factor session';
   end if;
 
@@ -772,6 +860,22 @@ CREATE VIEW public.listing_replies_v WITH (security_invoker='true') AS
     created_at,
     public.is_my_reply(id) AS mine
    FROM public.listing_replies;
+
+--
+-- Name: moderation_actions; Type: TABLE; Schema: public; Owner: -
+--
+
+-- listing_id and report_id are plain ids on purpose: the trail must survive deleting either.
+CREATE TABLE public.moderation_actions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    moderator_user_id uuid NOT NULL,
+    listing_id uuid NOT NULL,
+    report_id uuid,
+    action text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT moderation_actions_action_check CHECK ((action = ANY (ARRAY['remove'::text, 'restore'::text, 'resolve_report'::text]))),
+    CONSTRAINT moderation_actions_check CHECK (((action = 'resolve_report') = (report_id IS NOT NULL)))
+);
 
 --
 -- Name: listing_reports; Type: TABLE; Schema: public; Owner: -
@@ -1109,6 +1213,13 @@ ALTER TABLE ONLY public.onboarding_checklists
     ADD CONSTRAINT onboarding_checklists_pkey PRIMARY KEY (account_id);
 
 --
+-- Name: moderation_actions moderation_actions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.moderation_actions
+    ADD CONSTRAINT moderation_actions_pkey PRIMARY KEY (id);
+
+--
 -- Name: operator_reads operator_reads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1339,6 +1450,12 @@ CREATE TRIGGER listing_replies_axis BEFORE INSERT ON public.listing_replies FOR 
 CREATE TRIGGER listings_class BEFORE INSERT ON public.listings FOR EACH ROW EXECUTE FUNCTION public.enforce_listing_class();
 
 --
+-- Name: listings listings_keep_removed; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER listings_keep_removed BEFORE UPDATE OF state ON public.listings FOR EACH ROW EXECUTE FUNCTION public.keep_removed();
+
+--
 -- Name: consent_records consent_records_account_id_fkey; Type: FK CONSTRAINT; Schema: consent; Owner: -
 --
 
@@ -1479,6 +1596,13 @@ ALTER TABLE ONLY public.onboarding_checklists
     ADD CONSTRAINT onboarding_checklists_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.accounts(id) ON DELETE CASCADE;
 
 --
+-- Name: moderation_actions moderation_actions_moderator_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.moderation_actions
+    ADD CONSTRAINT moderation_actions_moderator_user_id_fkey FOREIGN KEY (moderator_user_id) REFERENCES auth.users(id);
+
+--
 -- Name: operator_reads operator_reads_listing_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1544,6 +1668,12 @@ ALTER TABLE consent.notice_versions ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.abuse_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: moderation_actions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.moderation_actions ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: communication_waivers accept own waiver; Type: POLICY; Schema: public; Owner: -
@@ -1694,46 +1824,40 @@ ALTER TABLE public.listing_reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.listings ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: listings moderators act on listings; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "moderators act on listings" ON public.listings FOR UPDATE USING (public.has_role('moderator'::public.portal_role));
-
---
 -- Name: abuse_events moderators read abuse events; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "moderators read abuse events" ON public.abuse_events FOR SELECT USING (public.has_role('moderator'::public.portal_role));
+CREATE POLICY "moderators read abuse events" ON public.abuse_events FOR SELECT USING (public.moderator_aal2());
 
 --
 -- Name: payment_disputes moderators read disputes; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "moderators read disputes" ON public.payment_disputes FOR SELECT USING (public.has_role('moderator'::public.portal_role));
+CREATE POLICY "moderators read disputes" ON public.payment_disputes FOR SELECT USING (public.moderator_aal2());
+
+--
+-- Name: moderation_actions moderators read the action log; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "moderators read the action log" ON public.moderation_actions FOR SELECT USING (public.moderator_aal2());
 
 --
 -- Name: listing_reports moderators read reports; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "moderators read reports" ON public.listing_reports FOR SELECT USING (public.has_role('moderator'::public.portal_role));
+CREATE POLICY "moderators read reports" ON public.listing_reports FOR SELECT USING (public.moderator_aal2());
 
 --
 -- Name: operator_reads moderators read the audit log; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "moderators read the audit log" ON public.operator_reads FOR SELECT USING (public.has_role('moderator'::public.portal_role));
-
---
--- Name: listing_reports moderators resolve reports; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "moderators resolve reports" ON public.listing_reports FOR UPDATE USING (public.has_role('moderator'::public.portal_role));
+CREATE POLICY "moderators read the audit log" ON public.operator_reads FOR SELECT USING (public.moderator_aal2());
 
 --
 -- Name: listings moderators see all listings; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "moderators see all listings" ON public.listings FOR SELECT USING (public.has_role('moderator'::public.portal_role));
+CREATE POLICY "moderators see all listings" ON public.listings FOR SELECT USING (public.moderator_aal2());
 
 --
 -- Name: onboarding_checklists; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1817,7 +1941,7 @@ CREATE POLICY "reply visible to the two parties" ON public.listing_replies FOR S
 -- Name: listing_reports report a listing; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "report a listing" ON public.listing_reports FOR INSERT WITH CHECK (((reported_by = public.current_account_id()) OR (reported_by IS NULL)));
+CREATE POLICY "report a listing" ON public.listing_reports FOR INSERT WITH CHECK ((resolved_at IS NULL AND ((reported_by = public.current_account_id()) OR (reported_by IS NULL))));
 
 --
 -- Name: resource_links; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1897,8 +2021,7 @@ grant usage on schema public to anon;
 grant usage on schema public to authenticated;
 grant usage on schema public to service_role;
 revoke all on table public.abuse_events from anon, authenticated, service_role;
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.abuse_events to anon;
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.abuse_events to authenticated;
+grant SELECT on table public.abuse_events to authenticated;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.abuse_events to service_role;
 revoke all on table public.account_participants from anon, authenticated, service_role;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.account_participants to anon;
@@ -2062,9 +2185,8 @@ grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table pub
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.listing_replies_v to authenticated;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.listing_replies_v to service_role;
 revoke all on table public.listing_reports from anon, authenticated, service_role;
+grant INSERT, SELECT on table public.listing_reports to authenticated;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.listing_reports to service_role;
-grant DELETE, INSERT, REFERENCES, TRIGGER, TRUNCATE, UPDATE on table public.listing_reports to anon;
-grant DELETE, INSERT, REFERENCES, TRIGGER, TRUNCATE, UPDATE on table public.listing_reports to authenticated;
 revoke all on table public.listings from anon, authenticated, service_role;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.listings to service_role;
 grant DELETE, INSERT, REFERENCES, TRIGGER, TRUNCATE, UPDATE on table public.listings to anon;
@@ -2100,15 +2222,24 @@ grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table pub
 revoke all on function public.operator_read_replies(listing uuid, ticket text) from public, anon, authenticated, service_role;
 grant execute on function public.operator_read_replies(listing uuid, ticket text) to authenticated;
 grant execute on function public.operator_read_replies(listing uuid, ticket text) to service_role;
+revoke all on table public.moderation_actions from anon, authenticated, service_role;
+grant SELECT on table public.moderation_actions to authenticated;
+grant SELECT on table public.moderation_actions to service_role;
+revoke all on function public.moderator_aal2() from public, anon, authenticated, service_role;
+grant execute on function public.moderator_aal2() to anon;
+grant execute on function public.moderator_aal2() to authenticated;
+grant execute on function public.moderator_aal2() to service_role;
+revoke all on function public.moderate_listing(listing uuid, new_state listing_state) from public, anon, authenticated, service_role;
+grant execute on function public.moderate_listing(listing uuid, new_state listing_state) to authenticated;
+revoke all on function public.resolve_report(report uuid) from public, anon, authenticated, service_role;
+grant execute on function public.resolve_report(report uuid) to authenticated;
 revoke all on table public.operator_reads from anon, authenticated, service_role;
-grant REFERENCES, SELECT, TRIGGER on table public.operator_reads to anon;
-grant REFERENCES, SELECT, TRIGGER on table public.operator_reads to authenticated;
+grant SELECT on table public.operator_reads to authenticated;
 grant REFERENCES, SELECT, TRIGGER on table public.operator_reads to service_role;
 revoke all on table public.support_cases from anon, authenticated, service_role;
 grant INSERT, SELECT, UPDATE on table public.support_cases to service_role;
 revoke all on table public.payment_disputes from anon, authenticated, service_role;
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.payment_disputes to anon;
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.payment_disputes to authenticated;
+grant SELECT on table public.payment_disputes to authenticated;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.payment_disputes to service_role;
 revoke all on table public.permitted_axes from anon, authenticated, service_role;
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.permitted_axes to anon;

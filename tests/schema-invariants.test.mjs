@@ -373,6 +373,8 @@ test("migrations create only the allowlisted tables", () => {
     "operator_reads",
     // support opens a case; a ticket string alone is not authority to read replies
     "support_cases",
+    // who moderated what, recorded from the authenticated identity
+    "moderation_actions",
   ]);
   const created = [...baselineSql.matchAll(
     /create table (?:if not exists )?(?:public\.|consent\.)?(\w+)/g,

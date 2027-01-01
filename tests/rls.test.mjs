@@ -50,6 +50,7 @@ test(
       insert into consent.consent_records (owner_user_id, account_id, notice_version, notice_acknowledged_at, seat_label) values ('${USER_A}', '${A}', 'v1', now(), 'lantern.k7q2');
       insert into public.user_roles (user_id, role) values ('${USER_A}', 'catalog_reviewer');
       insert into public.operator_reads (operator_user_id, listing_id, reason) values ('${USER_A}', 'dddddddd-0000-0000-0000-00000000000b', 'report');
+      insert into public.moderation_actions (moderator_user_id, listing_id, action) values ('${USER_A}', 'dddddddd-0000-0000-0000-00000000000b', 'remove');
       insert into public.catalog_candidates (id, kind, title, publisher, subject, url, source_url, retrieved_on, agent_run_id) values
         ('eeeeeeee-0000-0000-0000-00000000000a', 'curriculum', 'Test text', 'Test press', 'Math', 'https://example.test/a', 'https://example.test/a', '2026-10-21', 'run'),
         ('eeeeeeee-0000-0000-0000-00000000000b', 'resource', 'Test link', null, 'Math', 'https://example.test/b', 'https://example.test/b', '2026-10-21', 'run');
