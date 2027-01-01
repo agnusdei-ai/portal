@@ -41,7 +41,11 @@ export async function SiteHeader() {
             </ButtonLink>
           ) : (
             <>
-              <Link href="/login" className="text-ink-soft hover:text-ink">
+              <Link
+                href="/login"
+                prefetch={false}
+                className="text-ink-soft hover:text-ink"
+              >
                 Sign in
               </Link>
               <ButtonLink href="/setup">Get started</ButtonLink>

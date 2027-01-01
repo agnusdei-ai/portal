@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getRecord } from "@/lib/consent/record";
 import { consentStatement } from "@/lib/consent/notice";
+import { formatSeatPrice, seatPriceId } from "@/lib/billing/seat-offer";
 import { seatPrice } from "@/lib/billing/stripe";
 import { ConsentForm } from "@/components/setup/consent-form";
 import { Alert, Card } from "@/components/ui";
@@ -24,11 +25,9 @@ export default async function ConsentPage({
   if (!record || record.owner_user_id !== user?.id) redirect("/setup/notice");
   if (record.state === "granted") redirect("/portal");
 
-  const { unitAmount, currency } = await seatPrice();
-  const price = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(unitAmount / 100);
+  // Closed checkout is a normal state, not a fault: show a notice, never the form.
+  const open = seatPriceId() !== undefined;
+  const price = open ? await seatPrice().then((p) => formatSeatPrice(p.unitAmount, p.currency)) : null;
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16">
@@ -53,6 +52,13 @@ export default async function ConsentPage({
         </div>
       ) : null}
 
+      {price === null ? (
+        <Card className="mt-8">
+          <p className="text-sm text-ink">
+            Seat purchase is not open yet. Nothing has been charged and no account has been created.
+          </p>
+        </Card>
+      ) : (
       <Card className="mt-8">
         <p className="text-sm leading-relaxed text-ink">
           {consentStatement(record.seat_label)}
@@ -70,6 +76,7 @@ export default async function ConsentPage({
           <ConsentForm />
         </div>
       </Card>
+      )}
 
       <p className="mt-6 text-xs text-ink-faint">
         The account for {record.seat_label} is created after this step,

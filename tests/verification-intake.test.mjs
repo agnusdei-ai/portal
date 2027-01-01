@@ -97,3 +97,21 @@ test("the intake's transient contract carries exactly these fields", () => {
     ].sort(),
   );
 });
+
+test("a US submission with the hidden country field sent as null is accepted", () => {
+  // formData.get returns null for an absent field; the form hides Country for US residents.
+  const r = intakeSchema.safeParse({ ...US_OK, country: null });
+  assert.equal(r.success, true);
+});
+
+test("an international submission with a null country is still refused", () => {
+  const r = intakeSchema.safeParse({
+    residency: "international",
+    firstName: "Ada",
+    lastName: "Lovelace",
+    dob: "1985-04-12",
+    email: "ada@example.com",
+    country: null,
+  });
+  assert.equal(r.success, false);
+});
