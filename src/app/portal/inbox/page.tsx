@@ -12,8 +12,9 @@ import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/lib/exchange/schema";
 import { ReplyForm } from "@/components/exchange/reply-form";
 import { ReportForm } from "@/components/exchange/report-form";
+import { keepThread } from "@/lib/inbox/keep-action";
 import { UnreadBadge } from "@/components/inbox/unread-badge";
-import { ButtonLink, Card } from "@/components/ui";
+import { Button, ButtonLink, Card } from "@/components/ui";
 import type { ListingReplyView, ListingView } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -32,7 +33,13 @@ function categoryLabel(listing: ListingView | null): string | null {
   return CATEGORIES.find((c) => c.value === listing.category)?.label ?? null;
 }
 
-function ConversationCard({ conversation }: { conversation: Conversation }) {
+function ConversationCard({
+  conversation,
+  kept,
+}: {
+  conversation: Conversation;
+  kept: boolean;
+}) {
   const meta = [
     ROLE_LINE[conversation.role],
     categoryLabel(conversation.listing),
@@ -89,6 +96,19 @@ function ConversationCard({ conversation }: { conversation: Conversation }) {
           })}
         </ul>
 
+        <form action={keepThread} className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+          <input type="hidden" name="thread_id" value={conversation.threadId} />
+          <input type="hidden" name="keep" value={kept ? "false" : "true"} />
+          <Button type="submit" variant="secondary">
+            {kept ? "Stop keeping this conversation" : "Keep this conversation"}
+          </Button>
+          <span className="text-ink-faint">
+            {kept
+              ? "You are keeping it. It is deleted unless the other person keeps it too."
+              : "Without a keep from both of you, it is deleted 12 months after the last reply."}
+          </span>
+        </form>
+
         <div className="mt-4 border-t border-rule pt-4">
           {conversation.listing?.state === "active" ? (
             <ReplyForm
@@ -135,6 +155,10 @@ export default async function InboxPage() {
 
   const conversations = buildConversations(visible, listings);
 
+  // RLS returns only this account's own keeps (0011).
+  const { data: keeps } = await supabase.from("reply_thread_keeps").select("thread_id");
+  const kept = new Set((keeps ?? []).map((k) => k.thread_id));
+
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -148,6 +172,11 @@ export default async function InboxPage() {
         are not end-to-end encrypted. Agnus Dei can read them for safety
         and fraud reviews. They do not create Locuto contacts.
       </p>
+      <p className="mt-2 max-w-xl text-sm text-ink-soft">
+        A conversation is deleted 12 months after its last reply, unless both
+        people in it choose to keep it. Keep a conversation to save it. It is
+        only saved while you both keep it.
+      </p>
 
       {conversations.length === 0 ? (
         <Card className="mt-8 text-sm text-ink-soft">
@@ -159,7 +188,11 @@ export default async function InboxPage() {
       ) : (
         <ul className="mt-8 space-y-6">
           {conversations.map((conversation) => (
-            <ConversationCard key={conversation.listingId} conversation={conversation} />
+            <ConversationCard
+              key={conversation.threadId}
+              conversation={conversation}
+              kept={kept.has(conversation.threadId)}
+            />
           ))}
         </ul>
       )}
