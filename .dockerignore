@@ -1,0 +1,14 @@
+.git
+node_modules
+.next
+out
+build
+.env
+.env*
+*.pem
+*.tsbuildinfo
+tests
+docs
+supabase
+Dockerfile
+.dockerignore

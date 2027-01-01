@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { challengeRequired, isExchangeWriteEntry, mfaSessionState } from "@/lib/auth/aal";
+import { contentSecurityPolicy } from "@/lib/security/headers";
 import { createAdminClient } from "@/lib/abuse/admin";
 import { sessionIdFromAccessToken, terminateAbusiveSession } from "@/lib/abuse/events";
 import {
@@ -113,7 +114,7 @@ async function terminateAbusiveCaller(
   }
 }
 
-export async function middleware(request: NextRequest) {
+async function handle(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -232,10 +233,20 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+export async function middleware(request: NextRequest) {
+  const nonce = btoa(crypto.randomUUID());
+  const csp = contentSecurityPolicy(nonce);
+  // Next reads the nonce from the request's CSP header and stamps it on its own scripts.
+  request.headers.set("content-security-policy", csp);
+  const response = await handle(request);
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
+}
+
 export const config = {
   matcher: [
     // Everything except static assets — the session still needs refreshing on
     // public pages so the header can show the right state.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!health$|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
